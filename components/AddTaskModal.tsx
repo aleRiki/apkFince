@@ -1,5 +1,6 @@
 import { appTheme, formatCurrency } from '@/constants/appTheme';
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
+import { useEnvio } from '@/hooks/useEnvio';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -35,7 +36,7 @@ interface TaskType {
 interface AddTaskModalProps {
     visible: boolean;
     onClose: () => void;
-    onSubmit: (task: { title: string; type: string; presupuestoId: number; userIds: number[] }) => void;
+    onSubmit: (task: { title: string; type: string; presupuestoId: number; userIds: number[] }) => Promise<void>;
 }
 
 const PREDEFINED_TYPES = [
@@ -96,7 +97,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 setSelectedPresupuestoId(data[0].id);
             }
         } catch (error) {
-            console.error('Error fetching budgets:', error);
+            alert(mensajeDe(error, 'No se pudieron cargar los presupuestos.'));
         } finally {
             setLoadingBudgets(false);
         }
@@ -106,8 +107,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
         try {
             const data = await api.get('/api/v1/task-type');
             setCustomTypes(data);
-        } catch (error) {
-            console.error('Error fetching task types:', error);
+        } catch {
+            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
         }
     };
 
@@ -117,8 +118,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
             const data = await api.get('/api/v1/users');
             setUsers(data);
             setFilteredUsers(data);
-        } catch (error) {
-            console.error('Error fetching users:', error);
+        } catch {
+            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
         } finally {
             setLoadingUsers(false);
         }
@@ -134,6 +135,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
         });
     };
 
+    const { enviando, enviar } = useEnvio();
+
     const handleSubmit = () => {
         if (!title.trim()) {
             Alert.alert('Error', 'Por favor ingresa un título para la tarea');
@@ -144,14 +147,15 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
             return;
         }
 
-        onSubmit({
-            title: title.trim(),
-            type: selectedType,
-            presupuestoId: selectedPresupuestoId,
-            userIds: selectedUserIds
+        enviar(async () => {
+            await onSubmit({
+                title: title.trim(),
+                type: selectedType,
+                presupuestoId: selectedPresupuestoId,
+                userIds: selectedUserIds
+            });
+            handleClose();
         });
-
-        handleClose();
     };
 
     const handleClose = () => {
@@ -342,10 +346,11 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                         </TouchableOpacity>
 
                         <TouchableOpacity
-                            style={[styles.button, styles.submitButton]}
+                            style={[styles.button, styles.submitButton, enviando && { opacity: 0.7 }]}
                             onPress={handleSubmit}
+                            disabled={enviando}
                         >
-                            <Text style={styles.submitButtonText}>Crear Tarea</Text>
+                            <Text style={styles.submitButtonText}>{enviando ? 'Guardando…' : 'Crear Tarea'}</Text>
                         </TouchableOpacity>
                     </View>
                 </View>

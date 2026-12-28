@@ -1,5 +1,5 @@
 import { useAuth } from '@/contexts/AuthContext';
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
 import { useEffect, useState } from 'react';
 
 interface UserData {
@@ -14,7 +14,6 @@ interface UpdateUserData {
   name?: string;
   email?: string;
   role?: string;
-  password?: string;
 }
 
 export const useUser = () => {
@@ -25,16 +24,13 @@ export const useUser = () => {
 
   const fetchUserData = async () => {
     if (!user?.id) {
-      console.log('No user ID available, skipping fetch');
       return;
     }
 
-    console.log('Fetching user data for ID:', user.id);
     setLoading(true);
     setError(null);
     try {
       const data = await api.get(`/api/v1/users/${user.id}`);
-      console.log('User data received:', data);
       
       if (!data) {
         throw new Error('Empty response from server');
@@ -49,8 +45,7 @@ export const useUser = () => {
         role: data.role,
       });
     } catch (err) {
-      console.error('Error fetching user data:', err);
-      setError('Error al cargar los datos del usuario');
+      setError(mensajeDe(err, 'No se pudieron cargar tus datos.'));
     } finally {
       setLoading(false);
     }
@@ -60,21 +55,9 @@ export const useUser = () => {
     if (!user?.id) {
       throw new Error('No user ID available');
     }
-
-    setLoading(true);
-    setError(null);
-    try {
-      await api.patch(`/api/v1/users/${user.id}`, updates);
-      // Fetch updated data
-      await fetchUserData();
-      return true;
-    } catch (err) {
-      console.error('Error updating user data:', err);
-      setError('Error al actualizar los datos del usuario');
-      return false;
-    } finally {
-      setLoading(false);
-    }
+    await api.patch(`/api/v1/users/${user.id}`, updates);
+    await fetchUserData();
+    return true;
   };
 
   useEffect(() => {

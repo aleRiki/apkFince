@@ -1,19 +1,10 @@
 import { API_URL } from '../constants/config';
 
-let authToken: string | null = null;
+// Render apaga el servidor gratuito cuando no se usa: despertarlo puede tardar cerca de un minuto.
+const ESPERA_MS = 60_000;
 
-// Helper function to create fetch with timeout
-// 60 seconds timeout to allow Render.com free tier to wake up from sleep
-const fetchWithTimeout = (url: string, options: RequestInit = {}, timeout = 60000) => {
-  return Promise.race([
-    fetch(url, options),
-    new Promise<Response>((_, reject) =>
-      setTimeout(() => reject(new Error('TIMEOUT')), timeout)
-    )
-  ]);
-};
+type Metodo = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-// Custom error class for better error handling
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -25,223 +16,92 @@ export class ApiError extends Error {
   }
 }
 
+/** Motivos que la API da en inglés. */
+const TRADUCCION: Record<string, string> = {
+  'Insufficient funds on the card.': 'No hay saldo suficiente en la tarjeta.',
+  'Email already exists': 'Ese correo ya tiene una cuenta.',
+  'Task is already completed': 'Esta tarea ya está completada.',
+  'This task has no associated budget': 'Esta tarea no tiene un presupuesto asociado.',
+  'Must provide a valid spent amount': 'Indica un importe mayor que cero.',
+  'No access to this card.': 'No tienes acceso a esa tarjeta.',
+  'No access to this account.': 'No tienes acceso a esa cuenta.',
+  'Card not found.': 'Esa tarjeta ya no existe.',
+  'Not your task': 'Esa tarea no es tuya.',
+  'Bank not found.': 'Ese banco ya no existe.',
+};
+
+let authToken: string | null = null;
+let alCaducarSesion: (() => void) | null = null;
+
+/** Lo que se le puede enseñar a la persona. */
+export const mensajeDe = (error: unknown, generico: string) => (error instanceof ApiError ? error.message : generico);
+
+function motivo(texto: string): string | null {
+  try {
+    const { message } = JSON.parse(texto);
+    const partes = [message].flat().filter((m): m is string => typeof m === 'string' && m !== '');
+    return partes.map((m) => TRADUCCION[m] ?? m).join('. ') || null;
+  } catch {
+    return null;
+  }
+}
+
+async function pedir(metodo: Metodo, ruta: string, cuerpo?: unknown) {
+  const ficha = authToken;
+  const headers: Record<string, string> = {};
+  if (cuerpo !== undefined) headers['Content-Type'] = 'application/json';
+  if (ficha) headers['Authorization'] = `Bearer ${ficha}`;
+  // Si se corta al guardar, no se sabe si llegó: repetirlo a ciegas podría cobrar dos veces.
+  const cautela = metodo === 'GET' ? 'Inténtalo de nuevo.' : 'Comprueba si se guardó antes de repetir.';
+
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const respuesta = await Promise.race([
+    fetch(`${API_URL}${ruta}`, { method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) })
+      .then(async (r) => ({ ok: r.ok, status: r.status, texto: await r.text() })),
+    new Promise<never>((_, rechazar) => {
+      reloj = setTimeout(() => rechazar(new ApiError(`El servidor tarda demasiado en responder. ${cautela}`, 'TIMEOUT')), ESPERA_MS);
+    }),
+  ])
+    .catch((error) => {
+      throw error instanceof ApiError ? error : new ApiError(`No hay conexión con el servidor. ${cautela}`, 'NETWORK');
+    })
+    .finally(() => clearTimeout(reloj));
+
+  const { ok, status, texto } = respuesta;
+  if (ok) {
+    if (!texto && metodo === 'DELETE') return null;
+    try {
+      return JSON.parse(texto);
+    } catch {
+      throw new ApiError('El servidor dio una respuesta que no se entiende.', 'SERVER', status);
+    }
+  }
+  if (status === 401 && ficha) {
+    // Solo si sigue siendo la sesión actual: una respuesta tardía no debe cerrar otra nueva.
+    if (ficha === authToken) {
+      authToken = null;
+      alCaducarSesion?.();
+    }
+    throw new ApiError('Tu sesión ha caducado. Vuelve a entrar.', 'CLIENT', status);
+  }
+  if (status >= 500) throw new ApiError('El servidor ha fallado. Inténtalo más tarde.', 'SERVER', status);
+  if (status === 429) throw new ApiError('Demasiados intentos. Espera un minuto.', 'CLIENT', status);
+  throw new ApiError(motivo(texto) ?? 'El servidor ha rechazado la petición.', 'CLIENT', status);
+}
+
 export const api = {
   setToken: (token: string | null) => {
     authToken = token;
   },
-  get: async (endpoint: string) => {
-    try {
-      const headers: HeadersInit = {};
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      }
-
-      const response = await fetchWithTimeout(`${API_URL}${endpoint}`, {
-        headers,
-      });
-      
-      if (!response.ok) {
-        let errorMessage = `HTTP error! status: ${response.status}`;
-        try {
-            const errorBody = await response.text();
-            console.log('API Error Response Body:', errorBody);
-            
-            // Try to parse JSON to get a cleaner message if possible
-            try {
-                const errorJson = JSON.parse(errorBody);
-                if (errorJson.message) {
-                    errorMessage = typeof errorJson.message === 'string' 
-                        ? errorJson.message 
-                        : JSON.stringify(errorJson.message);
-                } else {
-                    errorMessage = JSON.stringify(errorJson);
-                }
-            } catch (jsonError) {
-                // If not JSON, use the raw text if available
-                 if (errorBody && errorBody.trim().length > 0) {
-                    errorMessage = errorBody;
-                 }
-            }
-        } catch (readError) {
-            console.warn('Could not read error response body:', readError);
-        }
-
-        const errorType = response.status >= 500 ? 'SERVER' : 'CLIENT';
-        throw new ApiError(
-          errorMessage,
-          errorType,
-          response.status
-        );
-      }
-      
-      const text = await response.text();
-      if (!text) {
-        throw new ApiError('Empty response from server', 'SERVER');
-      }
-      
-      return JSON.parse(text);
-    } catch (error: any) {
-      console.error('API Request Error:', error);
-      
-      // Handle timeout
-      if (error.message === 'TIMEOUT') {
-        throw new ApiError(
-          'La conexión tardó demasiado. Verifica tu conexión a internet.',
-          'TIMEOUT'
-        );
-      }
-      
-      // Handle network errors
-      if (error.message === 'Network request failed' || error.name === 'TypeError') {
-        throw new ApiError(
-          'Error de conexión. Verifica tu conexión a internet.',
-          'NETWORK'
-        );
-      }
-      
-      // Re-throw ApiError as is
-      if (error instanceof ApiError) {
-        throw error;
-      }
-      
-      // Unknown error
-      throw new ApiError(
-        error.message || 'Error desconocido',
-        'UNKNOWN'
-      );
-    }
+  /** Avisa cuando la API rechaza la sesión. Devuelve cómo dejar de escuchar. */
+  alCaducar: (avisar: () => void) => {
+    alCaducarSesion = avisar;
+    return () => {
+      if (alCaducarSesion === avisar) alCaducarSesion = null;
+    };
   },
-  post: async (endpoint: string, body: any) => {
-    try {
-      const headers: HeadersInit = {
-        'Content-Type': 'application/json',
-      };
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      }
-
-      const response = await fetchWithTimeout(`${API_URL}${endpoint}`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body),
-      });
-      
-      if (!response.ok) {
-        const errorType = response.status >= 500 ? 'SERVER' : 'CLIENT';
-        throw new ApiError(
-          `HTTP error! status: ${response.status}`,
-          errorType,
-          response.status
-        );
-      }
-      
-      return await response.json();
-    } catch (error: any) {
-      console.error('API Request Error:', error);
-      
-      // Handle timeout
-      if (error.message === 'TIMEOUT') {
-        throw new ApiError(
-          'La conexión tardó demasiado. Verifica tu conexión a internet.',
-          'TIMEOUT'
-        );
-      }
-      
-      // Handle network errors
-      if (error.message === 'Network request failed' || error.name === 'TypeError') {
-        throw new ApiError(
-          'Error de conexión. Verifica tu conexión a internet.',
-          'NETWORK'
-        );
-      }
-      
-      // Re-throw ApiError as is
-      if (error instanceof ApiError) {
-        throw error;
-      }
-      
-      // Unknown error
-      throw new ApiError(
-        error.message || 'Error desconocido',
-        'UNKNOWN'
-      );
-    }
-  },
-  patch: async (endpoint: string, body: any) => {
-    try {
-      const headers: HeadersInit = {
-        'Content-Type': 'application/json',
-      };
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      }
-
-      const response = await fetch(`${API_URL}${endpoint}`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify(body),
-      });
-
-      if (!response.ok) {
-        let errorMessage = `HTTP error! status: ${response.status}`;
-        try {
-          const errorBody = await response.text();
-          if (errorBody) {
-            try {
-              const errorJson = JSON.parse(errorBody);
-              if (errorJson.message) {
-                errorMessage = typeof errorJson.message === 'string'
-                  ? errorJson.message
-                  : JSON.stringify(errorJson.message);
-              }
-            } catch {
-              if (errorBody.trim().length > 0) {
-                errorMessage = errorBody;
-              }
-            }
-          }
-        } catch (readError) {
-          console.warn('Could not read error response body:', readError);
-        }
-
-        const errorType = response.status >= 500 ? 'SERVER' : 'CLIENT';
-        throw new ApiError(errorMessage, errorType, response.status);
-      }
-
-      return await response.json();
-    } catch (error: any) {
-      console.error('API Request Error:', error);
-
-      if (error instanceof ApiError) {
-        throw error;
-      }
-
-      throw new ApiError(
-        error.message || 'Error desconocido',
-        'UNKNOWN'
-      );
-    }
-  },
-  delete: async (endpoint: string) => {
-    try {
-      const headers: HeadersInit = {};
-      if (authToken) {
-        headers['Authorization'] = `Bearer ${authToken}`;
-      }
-
-      const response = await fetch(`${API_URL}${endpoint}`, {
-        method: 'DELETE',
-        headers,
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      // DELETE might return empty response
-      const text = await response.text();
-      return text ? JSON.parse(text) : null;
-    } catch (error) {
-      console.error('API Request Error:', error);
-      throw error;
-    }
-  }
+  get: (ruta: string) => pedir('GET', ruta),
+  post: (ruta: string, cuerpo: unknown) => pedir('POST', ruta, cuerpo),
+  patch: (ruta: string, cuerpo: unknown) => pedir('PATCH', ruta, cuerpo),
+  delete: (ruta: string) => pedir('DELETE', ruta),
 };

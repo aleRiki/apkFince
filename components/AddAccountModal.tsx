@@ -1,4 +1,6 @@
 import { appTheme } from '@/constants/appTheme';
+import { useEnvio } from '@/hooks/useEnvio';
+import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -21,7 +23,7 @@ interface AddAccountModalProps {
         balance: number;
         typeAccount: string;
         bankId: number;
-    }) => void;
+    }) => Promise<void>;
 }
 
 const CURRENCY_TYPES = [
@@ -30,10 +32,10 @@ const CURRENCY_TYPES = [
     { id: 'CUP', name: 'CUP', icon: 'dollar-sign', color: '#F97316' },
 ];
 
+// Los únicos tipos que admite la API.
 const ACCOUNT_TYPES = [
     { id: 'personal', name: 'Personal', icon: 'user' },
-    { id: 'business', name: 'Empresarial', icon: 'briefcase' },
-    { id: 'savings', name: 'Ahorros', icon: 'trending-up' },
+    { id: 'familiar', name: 'Familiar', icon: 'users' },
 ];
 
 export default function AddAccountModal({
@@ -46,6 +48,7 @@ export default function AddAccountModal({
     const [selectedCurrency, setSelectedCurrency] = useState('CUP');
     const [selectedAccountType, setSelectedAccountType] = useState('personal');
     const [selectedBank, setSelectedBank] = useState<any>(null);
+    const { enviando, enviar } = useEnvio();
     const [bankListVisible, setBankListVisible] = useState(false);
 
     useEffect(() => {
@@ -60,15 +63,15 @@ export default function AddAccountModal({
     }, [visible]);
 
     const handleSubmit = () => {
-        const numBalance = parseFloat(balance);
+        const numBalance = leerImporte(balance);
 
         if (!name.trim()) {
             alert('Por favor ingresa un nombre para la cuenta');
             return;
         }
 
-        if (!balance || isNaN(numBalance) || numBalance < 0) {
-            alert('Por favor ingresa un saldo válido');
+        if (numBalance === null) {
+            alert(AVISO_IMPORTE);
             return;
         }
 
@@ -77,15 +80,16 @@ export default function AddAccountModal({
             return;
         }
 
-        onSubmit({
-            name: name.trim(),
-            type: selectedCurrency,
-            balance: numBalance,
-            typeAccount: selectedAccountType,
-            bankId: selectedBank.id,
+        enviar(async () => {
+            await onSubmit({
+                name: name.trim(),
+                type: selectedCurrency,
+                balance: numBalance,
+                typeAccount: selectedAccountType,
+                bankId: selectedBank.id,
+            });
+            onClose();
         });
-
-        onClose();
     };
 
     return (
@@ -111,6 +115,7 @@ export default function AddAccountModal({
                                 <Text style={styles.label}>Nombre de la Cuenta</Text>
                                 <TextInput
                                     style={styles.input}
+                                    testID="cuenta-nombre"
                                     placeholder="Ej. Cuenta Ahorros Principal"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     value={name}
@@ -123,7 +128,8 @@ export default function AddAccountModal({
                                 <Text style={styles.label}>Saldo Inicial</Text>
                                 <TextInput
                                     style={styles.input}
-                                    placeholder="0.00"
+                                    testID="cuenta-saldo"
+                                    placeholder="0,00"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     keyboardType="numeric"
                                     value={balance}
@@ -217,6 +223,7 @@ export default function AddAccountModal({
                             <View style={styles.inputGroup}>
                                 <Text style={styles.label}>Banco</Text>
                                 <TouchableOpacity
+                                    testID="cuenta-banco"
                                     style={styles.selectButton}
                                     onPress={() => setBankListVisible(true)}
                                 >
@@ -239,8 +246,13 @@ export default function AddAccountModal({
                         </View>
                     </ScrollView>
 
-                    <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-                        <Text style={styles.submitButtonText}>Crear Cuenta</Text>
+                    <TouchableOpacity
+                        testID="cuenta-guardar"
+                        style={[styles.submitButton, enviando && { opacity: 0.7 }]}
+                        onPress={handleSubmit}
+                        disabled={enviando}
+                    >
+                        <Text style={styles.submitButtonText}>{enviando ? 'Guardando…' : 'Crear Cuenta'}</Text>
                     </TouchableOpacity>
                 </View>
             </View>

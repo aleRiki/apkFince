@@ -2,6 +2,8 @@ import { appTheme } from '@/constants/appTheme';
 import { useCards } from '@/hooks/useCards';
 import { api } from '@/services/api';
 import { BudgetCreateData } from '@/types/budget';
+import { useEnvio } from '@/hooks/useEnvio';
+import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -24,7 +26,7 @@ interface User {
 interface AddBudgetModalProps {
     visible: boolean;
     onClose: () => void;
-    onSubmit: (budgetData: BudgetCreateData) => void;
+    onSubmit: (budgetData: BudgetCreateData) => Promise<void>;
 }
 
 export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudgetModalProps) {
@@ -47,8 +49,8 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
         try {
             const data = await api.get('/api/v1/users');
             setUsers(data);
-        } catch (error) {
-            console.error('Error fetching users:', error);
+        } catch {
+            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
         } finally {
             setLoadingUsers(false);
         }
@@ -81,8 +83,10 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
         }
     }, [searchQuery, users]);
 
+    const { enviando, enviar } = useEnvio();
+
     const handleSubmit = () => {
-        const presupuesto = parseFloat(amount);
+        const presupuesto = leerImporte(amount);
 
         if (!name.trim()) {
             alert('Por favor ingresa un nombre para el presupuesto');
@@ -92,8 +96,12 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
             alert('Por favor ingresa una descripción');
             return;
         }
-        if (isNaN(presupuesto) || presupuesto <= 0) {
-            alert('Por favor ingresa un monto válido');
+        if (!presupuesto) {
+            alert(presupuesto === 0 ? 'El importe debe ser mayor que cero.' : AVISO_IMPORTE);
+            return;
+        }
+        if (!Number.isInteger(presupuesto)) {
+            alert('Los presupuestos no admiten decimales. Escribe una cantidad entera, como 100.');
             return;
         }
         if (selectedCardId === null) {
@@ -113,8 +121,10 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
             budgetData.userIds = selectedUserIds;
         }
 
-        onSubmit(budgetData);
-        onClose();
+        enviar(async () => {
+            await onSubmit(budgetData);
+            onClose();
+        });
     };
 
     const toggleUserSelection = (userId: number) => {
@@ -153,6 +163,7 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
                                 <Text style={styles.label}>Nombre del presupuesto</Text>
                                 <TextInput
                                     style={styles.input}
+                                    testID="presupuesto-nombre"
                                     placeholder="Ej. Presupuesto Proyectos IT"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     value={name}
@@ -164,6 +175,7 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
                                 <Text style={styles.label}>Descripción</Text>
                                 <TextInput
                                     style={[styles.input, styles.textArea]}
+                                    testID="presupuesto-descripcion"
                                     placeholder="Descripción del presupuesto"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     value={description}
@@ -177,7 +189,8 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
                                 <Text style={styles.label}>Monto (€)</Text>
                                 <TextInput
                                     style={styles.input}
-                                    placeholder="0.00"
+                                    testID="presupuesto-importe"
+                                    placeholder="100"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     keyboardType="numeric"
                                     value={amount}
@@ -208,6 +221,7 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
                                         {cards.map((card) => (
                                             <TouchableOpacity
                                                 key={card.id}
+                                                testID={`presupuesto-tarjeta-${card.id}`}
                                                 style={[
                                                     styles.optionItem,
                                                     selectedCardId === card.id && styles.selectedOption,
@@ -302,10 +316,12 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
                     </ScrollView>
 
                     <TouchableOpacity
-                        style={styles.submitButton}
+                        testID="presupuesto-guardar"
+                        style={[styles.submitButton, enviando && { opacity: 0.7 }]}
                         onPress={handleSubmit}
+                        disabled={enviando}
                     >
-                        <Text style={styles.submitButtonText}>Crear Presupuesto</Text>
+                        <Text style={styles.submitButtonText}>{enviando ? 'Guardando…' : 'Crear Presupuesto'}</Text>
                     </TouchableOpacity>
                 </View>
             </View>

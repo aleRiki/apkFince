@@ -1,4 +1,4 @@
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
 import { useCallback, useEffect, useState } from 'react';
 
 export interface Bank {
@@ -16,13 +16,11 @@ export const useBanks = () => {
     try {
       setLoading(true);
       const data = await api.get('/api/v1/bank');
-      console.log('Banks data:', JSON.stringify(data, null, 2));
       
       const banksList = Array.isArray(data) ? data : (data.banks || []);
       setBanks(banksList);
     } catch (err) {
-      console.error('Error fetching banks:', err);
-      setError('Failed to fetch banks');
+      setError(mensajeDe(err, 'No se pudieron cargar los datos.'));
     } finally {
       setLoading(false);
     }
@@ -32,17 +30,8 @@ export const useBanks = () => {
     fetchBanks();
   }, [fetchBanks]);
 
-  const addBank = async (bankData: { name: string; address: string }) => {
-    try {
-      const newBank = await api.post('/api/v1/bank', bankData);
-      console.log('Bank created:', newBank);
-      await fetchBanks(); // Refresh the list
-      return true;
-    } catch (err) {
-      console.error('Error creating bank:', err);
-      throw err;
-    }
-  };
+  const addBank = (bankData: { name: string; address: string }) =>
+    api.post('/api/v1/bank', bankData).finally(() => { void fetchBanks(); });
 
   return { banks, loading, error, addBank, refetch: fetchBanks };
 };

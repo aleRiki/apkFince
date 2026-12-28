@@ -1,7 +1,9 @@
 import { appTheme } from '@/constants/appTheme';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useBanks } from '@/hooks/useBanks';
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
+import { useEnvio } from '@/hooks/useEnvio';
+import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -41,37 +43,35 @@ export default function BankManagementScreen() {
   const [showAccountForm, setShowAccountForm] = useState(false);
   const [newBank, setNewBank] = useState({ name: '', address: '' });
   const [newAccount, setNewAccount] = useState({ name: '', type: 'USD', balance: '0', typeAccount: 'personal', bankId: 0 });
-  const [actionLoading, setActionLoading] = useState(false);
+  const { enviando: actionLoading, enviar } = useEnvio();
 
   const handleCreateBank = async () => {
-    if (!newBank.name || !newBank.address) { Alert.alert('Error', 'Completa todos los campos'); return; }
-    setActionLoading(true);
-    try {
+    if (!newBank.name || !newBank.address) { alert('Completa todos los campos'); return; }
+    await enviar(async () => {
       await addBank(newBank);
       setNewBank({ name: '', address: '' });
       setShowBankForm(false);
-      Alert.alert('Éxito', 'Banco creado correctamente');
-    } catch { Alert.alert('Error', 'Error al crear el banco'); }
-    finally { setActionLoading(false); }
+      alert('Banco creado correctamente');
+    });
   };
 
   const handleCreateAccount = async () => {
-    if (!newAccount.name || !newAccount.bankId) { Alert.alert('Error', 'Completa todos los campos'); return; }
-    setActionLoading(true);
-    try {
+    if (!newAccount.name || !newAccount.bankId) { alert('Completa todos los campos'); return; }
+    const balance = leerImporte(newAccount.balance);
+    if (balance === null) { alert(AVISO_IMPORTE); return; }
+    await enviar(async () => {
       await api.post('/api/v1/accounts', {
         name: newAccount.name,
         type: newAccount.type,
-        balance: parseFloat(newAccount.balance) || 0,
+        balance,
         typeAccount: newAccount.typeAccount,
         bankId: newAccount.bankId,
       });
       setNewAccount({ name: '', type: 'USD', balance: '0', typeAccount: 'personal', bankId: 0 });
       setShowAccountForm(false);
-      await refetchAccounts();
-      Alert.alert('Éxito', 'Cuenta creada correctamente');
-    } catch { Alert.alert('Error', 'Error al crear la cuenta'); }
-    finally { setActionLoading(false); }
+      void refetchAccounts();
+      alert('Cuenta creada correctamente');
+    });
   };
 
   const handleDeleteBank = (id: number) => {
@@ -81,7 +81,7 @@ export default function BankManagementScreen() {
         try {
           await api.delete(`/api/v1/bank/${id}`);
           await refetchBanks();
-        } catch { Alert.alert('Error', 'Error al eliminar'); }
+        } catch (error) { Alert.alert('Error', mensajeDe(error, 'No se pudo eliminar')); }
       }},
     ]);
   };
@@ -93,7 +93,7 @@ export default function BankManagementScreen() {
         try {
           await api.delete(`/api/v1/accounts/${id}`);
           await refetchAccounts();
-        } catch { Alert.alert('Error', 'Error al eliminar'); }
+        } catch (error) { Alert.alert('Error', mensajeDe(error, 'No se pudo eliminar')); }
       }},
     ]);
   };
@@ -162,7 +162,7 @@ export default function BankManagementScreen() {
                     </TouchableOpacity>
                   ))}
                 </View>
-                <TextInput style={[styles.input, { flex: 1 }]} placeholder="Saldo" placeholderTextColor={appTheme.colors.textSecondary}
+                <TextInput style={[styles.input, { flex: 1 }]} testID="banco-cuenta-saldo" placeholder="Saldo" placeholderTextColor={appTheme.colors.textSecondary}
                   value={newAccount.balance} onChangeText={t => setNewAccount({ ...newAccount, balance: t })} keyboardType="decimal-pad" />
               </View>
               <View style={styles.pickerRow}>

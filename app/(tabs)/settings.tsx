@@ -1,4 +1,5 @@
 import { AboutModal } from '@/components/AboutModal';
+import CambiarClaveModal from '@/components/CambiarClaveModal';
 import { EditProfileModal } from '@/components/EditProfileModal';
 import { HelpSupportModal } from '@/components/HelpSupportModal';
 import { FadeInView } from '@/constants/animations';
@@ -23,12 +24,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function SettingsScreen() {
-    const { user, logout } = useAuth();
+    const { user, logout, cambiarClave } = useAuth();
     const { userData, loading, updateUserData } = useUser();
     const { t, i18n } = useTranslation();
     const [notificationsEnabled, setNotificationsEnabled] = React.useState(true);
     const [biometricsEnabled, setBiometricsEnabled] = React.useState(false);
     const [editModalVisible, setEditModalVisible] = React.useState(false);
+    const [claveVisible, setClaveVisible] = React.useState(false);
     const [helpModalVisible, setHelpModalVisible] = React.useState(false);
     const [aboutModalVisible, setAboutModalVisible] = React.useState(false);
 
@@ -48,8 +50,13 @@ export default function SettingsScreen() {
     };
 
     const handleLogout = () => {
-        logout();
-        router.replace('/auth/login');
+        logout(); // Las pestañas llevan solas al acceso.
+    };
+
+    const handleCambiarClave = async (actual: string, nueva: string) => {
+        const resultado = await cambiarClave(actual, nueva);
+        if (resultado.success) alert('Contraseña cambiada');
+        return resultado;
     };
 
     const handleEditProfile = () => {
@@ -155,6 +162,12 @@ export default function SettingsScreen() {
                         }
                     />
                     <SettingItem
+                        icon="lock"
+                        title="Cambiar contraseña"
+                        subtitle="Cierra la sesión en tus otros dispositivos"
+                        onPress={() => setClaveVisible(true)}
+                    />
+                    <SettingItem
                         icon="briefcase"
                         title="Bancos y Cuentas"
                         subtitle="Configurar bancos y cuentas bancarias"
@@ -202,6 +215,12 @@ export default function SettingsScreen() {
                     onSave={handleSaveProfile}
                 />
             )}
+
+            <CambiarClaveModal
+                visible={claveVisible}
+                onClose={() => setClaveVisible(false)}
+                onCambiar={handleCambiarClave}
+            />
 
             <HelpSupportModal
                 visible={helpModalVisible}

@@ -210,10 +210,6 @@ export default function AnalyticsScreen() {
         refetchExchange().catch(() => [])
       ]);
 
-      console.log('📊 Analytics Debug:');
-      console.log('  Transactions:', transactionsData?.length || 0);
-      console.log('  Budgets:', budgetsData?.length || 0);
-      console.log('  Goals:', goalsData?.length || 0);
 
       // Filter valid transactions and normalize data
       const validTransactions = transactionsData
@@ -225,30 +221,13 @@ export default function AnalyticsScreen() {
           transactionType: (tx.transactionType || '').toLowerCase()
         }));
 
-      console.log('  Valid Transactions:', validTransactions.length);
-      console.log('  Sample Transaction:', validTransactions[0]);
 
       const { start, end } = getDateRange();
 
-      console.log('📅 Date Range:', {
-        start: start.toISOString(),
-        end: end.toISOString(),
-        activeTab,
-        selectedDate: selectedDate.toISOString()
-      });
 
       const filteredTransactions = validTransactions.filter((tx: any) => {
         return tx.date >= start && tx.date <= end;
       });
-
-      console.log('  Filtered Transactions:', filteredTransactions.length);
-      if (filteredTransactions.length > 0) {
-        console.log('  First Transaction Date:', filteredTransactions[0].date.toISOString());
-      }
-      if (validTransactions.length > 0 && filteredTransactions.length === 0) {
-        console.log('  ⚠️ All transactions filtered out!');
-        console.log('  Sample Transaction Date:', validTransactions[0].date.toISOString());
-      }
 
       // Store budgets and goals from API
       const normalizedBudgets = budgetsData.map((b: any) => {
@@ -273,8 +252,6 @@ export default function AnalyticsScreen() {
         };
       });
 
-      console.log('  Normalized Budgets:', normalizedBudgets.length);
-      console.log('  Normalized Goals:', normalizedGoals.length);
 
       setBudgets(normalizedBudgets);
       setGoals(normalizedGoals);
@@ -290,7 +267,6 @@ export default function AnalyticsScreen() {
       calculateBudgetSpending(validTransactions, normalizedBudgets);
 
     } catch (error) {
-      console.error('Error fetching analytics data:', error);
     } finally {
       setLoading(false);
     }
@@ -346,11 +322,6 @@ export default function AnalyticsScreen() {
     const expenses = txs.filter((tx: any) => tx.transactionType === 'withdraw');
     const totalExp = expenses.reduce((sum: number, tx: any) => sum + parseFloat(tx.amount), 0);
 
-    console.log('💰 Calculating expenses:', {
-      totalTransactions: txs.length,
-      withdrawTransactions: expenses.length,
-      totalExpenses: totalExp
-    });
 
     if (totalExp === 0) {
       setCategoryExpenses([]);
@@ -416,7 +387,6 @@ export default function AnalyticsScreen() {
       })).sort((a, b) => b.amount - a.amount);
     }
 
-    console.log('📊 Grouped expenses:', grouped.length, 'categories');
     setCategoryExpenses(grouped);
   };
 

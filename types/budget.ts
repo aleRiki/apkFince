@@ -11,7 +11,7 @@ export interface Budget {
   };
   userIds: number[];
   porcentajeCumplido?: number; // 0 to 100
-  montoGastado?: number; // Amount spent so far
+  usado?: string | number | null; // Importe gastado; null en los antiguos, que solo tienen porcentaje
   createdAt?: string;
 }
 
@@ -30,5 +30,4 @@ export interface BudgetUpdateData {
   cardId?: number;
   userIds?: number[];
   porcentajeCumplido?: number; // 0 to 100
-  montoGastado?: number; // Amount spent
 }

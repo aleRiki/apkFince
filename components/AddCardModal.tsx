@@ -1,7 +1,9 @@
 import { appTheme } from '@/constants/appTheme';
 import { useAccounts } from '@/hooks/useAccounts';
+import { useEnvio } from '@/hooks/useEnvio';
+import { Marca, NOMBRE_MARCA, datosTarjeta, marcaDe, problemaTarjeta, soloCifras } from '@/lib/tarjeta';
 import { Feather } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Modal,
@@ -16,35 +18,36 @@ import {
 interface AddCardModalProps {
     visible: boolean;
     onClose: () => void;
-    onSubmit: (cardNumber: string, accountId: number) => Promise<void>;
+    onSubmit: (tarjeta: { number: string; marca: Marca | null }, accountId: number) => Promise<void>;
 }
 
 export default function AddCardModal({ visible, onClose, onSubmit }: AddCardModalProps) {
     const [cardNumber, setCardNumber] = useState('');
     const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null);
-    const [loading, setLoading] = useState(false);
+    const { enviando: loading, enviar } = useEnvio();
     const [showAccountPicker, setShowAccountPicker] = useState(false);
-    const { accounts } = useAccounts();
+    const { accounts, refetch } = useAccounts();
+
+    // La cuenta puede acabar de crearse en la pantalla de debajo.
+    useEffect(() => {
+        if (visible) void refetch();
+    }, [visible, refetch]);
 
     const selectedAccount = accounts.find(acc => acc.id === String(selectedAccountId));
 
-    const handleSubmit = async () => {
-        if (!cardNumber || !selectedAccountId) {
-            alert('Por favor, completa todos los campos');
+    const marca = marcaDe(soloCifras(cardNumber));
+
+    const handleSubmit = () => {
+        const problema = problemaTarjeta(cardNumber) ?? (selectedAccountId ? null : 'Elige la cuenta de la tarjeta.');
+        if (problema || !selectedAccountId) {
+            alert(problema);
             return;
         }
 
-        try {
-            setLoading(true);
-            await onSubmit(cardNumber, selectedAccountId);
-            setCardNumber('');
-            setSelectedAccountId(null);
-            onClose();
-        } catch (error) {
-            alert('Error al agregar la tarjeta. Inténtalo de nuevo.');
-        } finally {
-            setLoading(false);
-        }
+        enviar(async () => {
+            await onSubmit(datosTarjeta(cardNumber), selectedAccountId);
+            handleClose();
+        });
     };
 
     const handleClose = () => {
@@ -75,12 +78,16 @@ export default function AddCardModal({ visible, onClose, onSubmit }: AddCardModa
                             <Text style={styles.label}>Número de Tarjeta</Text>
                             <TextInput
                                 style={styles.input}
-                                placeholder="Ej: 1234567890"
+                                testID="tarjeta-numero"
+                                placeholder="Ej: 4111 1111 1111 1111"
                                 value={cardNumber}
                                 onChangeText={setCardNumber}
                                 keyboardType="numeric"
                                 placeholderTextColor={appTheme.colors.textSecondary}
                             />
+                            <Text style={styles.ayuda}>
+                                {marca ? `${NOMBRE_MARCA[marca]}. ` : ''}Solo se guardan las cuatro últimas cifras.
+                            </Text>
                         </View>
 
                         <View style={styles.inputGroup}>
@@ -148,6 +155,7 @@ export default function AddCardModal({ visible, onClose, onSubmit }: AddCardModa
                             <Text style={styles.cancelButtonText}>Cancelar</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
+                            testID="tarjeta-guardar"
                             style={[styles.submitButton, loading && styles.submitButtonDisabled]}
                             onPress={handleSubmit}
                             disabled={loading}
@@ -166,6 +174,11 @@ export default function AddCardModal({ visible, onClose, onSubmit }: AddCardModa
 }
 
 const styles = StyleSheet.create({
+    ayuda: {
+        fontSize: 13,
+        color: appTheme.colors.textSecondary,
+        marginTop: 8,
+    },
     overlay: {
         flex: 1,
         backgroundColor: 'rgba(0, 0, 0, 0.5)',

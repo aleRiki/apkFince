@@ -1,5 +1,7 @@
 import { appTheme, formatCurrency } from '@/constants/appTheme';
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
+import { useEnvio } from '@/hooks/useEnvio';
+import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -62,7 +64,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     const [task, setTask] = useState<TaskDetail | null>(null);
     const [loading, setLoading] = useState(false);
     const [deleting, setDeleting] = useState(false);
-    const [completing, setCompleting] = useState(false);
+    const { enviando: completing, enviar } = useEnvio();
     const [completionAmount, setCompletionAmount] = useState('');
 
     useEffect(() => {
@@ -79,7 +81,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             const data = await api.get(`/api/v1/taskt/${taskId}`);
             setTask(data);
         } catch (error) {
-            console.error('Error fetching task detail:', error);
+            Alert.alert('Error', mensajeDe(error, 'No se pudo cargar la tarea.'));
         } finally {
             setLoading(false);
         }
@@ -102,8 +104,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                             onDelete?.();
                             handleClose();
                         } catch (error) {
-                            console.error('Error deleting task:', error);
-                            Alert.alert('Error', 'No se pudo eliminar la tarea');
+                            Alert.alert('Error', mensajeDe(error, 'No se pudo eliminar la tarea'));
                         } finally {
                             setDeleting(false);
                         }
@@ -115,22 +116,16 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 
     const handleComplete = async () => {
         if (!taskId) return;
-        const amount = parseFloat(completionAmount);
-        if (isNaN(amount) || amount <= 0) {
-            Alert.alert('Error', 'Ingresa un monto válido');
+        const amount = leerImporte(completionAmount);
+        if (!amount) {
+            Alert.alert('Error', amount === 0 ? 'El importe debe ser mayor que cero.' : AVISO_IMPORTE);
             return;
         }
-        setCompleting(true);
-        try {
+        await enviar(async () => {
             await api.patch(`/api/v1/taskt/${taskId}/completed`, { amount });
             onComplete?.(taskId, amount);
             handleClose();
-        } catch (error: any) {
-            console.error('Error completing task:', error);
-            Alert.alert('Error', error?.message || 'No se pudo completar la tarea. Verifica fondos suficientes.');
-        } finally {
-            setCompleting(false);
-        }
+        });
     };
 
     const handleClose = () => {
@@ -246,14 +241,16 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                             <View style={styles.completeSection}>
                                 <Text style={styles.completeLabel}>¿Cuánto gastaste?</Text>
                                 <TextInput
+                                    testID="tarea-importe"
                                     style={styles.amountInput}
-                                    placeholder="0.00"
+                                    placeholder="0,00"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     keyboardType="decimal-pad"
                                     value={completionAmount}
                                     onChangeText={setCompletionAmount}
                                 />
                                 <TouchableOpacity
+                                    testID="tarea-completar"
                                     style={[styles.completeButton, completing && { opacity: 0.7 }]}
                                     onPress={handleComplete}
                                     disabled={completing}

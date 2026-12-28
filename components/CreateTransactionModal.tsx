@@ -1,4 +1,6 @@
 import { appTheme } from '@/constants/appTheme';
+import { useEnvio } from '@/hooks/useEnvio';
+import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
@@ -36,16 +38,20 @@ export default function CreateTransactionModal({ visible, onClose, onSubmit }: C
     const [amount, setAmount] = useState('');
     const [description, setDescription] = useState('');
     const [category, setCategory] = useState('shopping');
-    const [loading, setLoading] = useState(false);
+    const { enviando: loading, enviar } = useEnvio();
 
-    const handleSubmit = async () => {
+    const handleSubmit = () => {
         if (!amount || !description) return;
+        const importe = leerImporte(amount);
+        if (!importe) {
+            alert(AVISO_IMPORTE);
+            return;
+        }
 
-        try {
-            setLoading(true);
+        enviar(async () => {
             await onSubmit({
                 transactionType: 'withdraw',
-                amount: parseFloat(amount),
+                amount: importe,
                 description,
                 cardId: 13, // Default as per requirement
                 category,
@@ -54,11 +60,7 @@ export default function CreateTransactionModal({ visible, onClose, onSubmit }: C
             setDescription('');
             setCategory('shopping');
             onClose();
-        } catch (error) {
-            console.error('Error creating transaction:', error);
-        } finally {
-            setLoading(false);
-        }
+        });
     };
 
     return (

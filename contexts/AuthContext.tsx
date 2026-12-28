@@ -1,5 +1,5 @@
-import { api, ApiError } from '@/services/api';
-import React, { createContext, ReactNode, useContext, useState } from 'react';
+import { api, ApiError, mensajeDe } from '@/services/api';
+import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
 interface User {
   id: string;
@@ -8,158 +8,101 @@ interface User {
   role?: string;
 }
 
+type Resultado = { success: boolean; error?: string };
+
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  register: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  /** Por qué se cerró la sesión, si no la cerró la persona. */
+  aviso: string | null;
+  login: (email: string, password: string) => Promise<Resultado>;
+  register: (name: string, email: string, password: string) => Promise<Resultado>;
+  cambiarClave: (actual: string, nueva: string) => Promise<Resultado>;
   logout: () => void;
   updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** Datos de la persona que van dentro del token, o `null` si no se puede leer. */
+function leerToken(token: unknown): User | null {
+  try {
+    const base64 = String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = atob(base64).split('').map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+    const { id, name, email, role } = JSON.parse(decodeURIComponent(bytes));
+    return id ? { id: String(id), name: name || 'Usuario', email, role } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Entrar o registrarse no mueve dinero: no hace falta el aviso de «comprueba si se guardó». */
+const fallo = (error: unknown): Resultado => ({
+  success: false,
+  error: error instanceof ApiError && error.type === 'NETWORK' ? 'No hay conexión con el servidor. Inténtalo de nuevo.'
+    : error instanceof ApiError && error.type === 'TIMEOUT' ? 'El servidor tarda demasiado en responder. Inténtalo de nuevo.'
+    : mensajeDe(error, 'Algo ha fallado. Inténtalo de nuevo.'),
+});
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
-  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  useEffect(() => api.alCaducar(() => {
+    setUser(null);
+    setAviso('Tu sesión ha caducado. Vuelve a entrar.');
+  }), []);
+
+  const login = async (email: string, password: string): Promise<Resultado> => {
     try {
-      const response = await api.post('/api/v1/auth/login', { email, password });
-      console.log('Login response:', JSON.stringify(response, null, 2));
-
-      // Extract token from response (assuming it's in 'token' field)
-      const token = response.token;
-      if (token) {
-        api.setToken(token);
-
-        // Decode JWT token to extract user data
-        try {
-          const base64Url = token.split('.')[1];
-          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-          const jsonPayload = decodeURIComponent(
-            atob(base64)
-              .split('')
-              .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-              .join('')
-          );
-          const payload = JSON.parse(jsonPayload);
-
-          console.log('Decoded token payload:', payload);
-
-          setUser({
-            id: payload.id?.toString() || '1',
-            name: payload.name || response.name || 'Usuario',
-            email: payload.email || response.email || email,
-            role: payload.role,
-          });
-          return { success: true };
-        } catch (decodeError) {
-          console.error('Error decoding token:', decodeError);
-          // Fallback to response data
-          setUser({
-            id: response.id?.toString() || '1',
-            name: response.name || 'Usuario',
-            email: response.email || email,
-          });
-          return { success: true };
-        }
-      }
-      return { success: false, error: 'No se recibió token del servidor' };
-    } catch (error: any) {
-      console.error('Login failed:', error);
-
-      // Handle ApiError with specific messages
-      if (error instanceof ApiError) {
-        switch (error.type) {
-          case 'NETWORK':
-            return { success: false, error: 'Error de conexión. Verifica tu conexión a internet.' };
-          case 'TIMEOUT':
-            return { success: false, error: 'La conexión tardó demasiado. Intenta de nuevo.' };
-          case 'SERVER':
-            return { success: false, error: 'Error del servidor. Intenta más tarde.' };
-          case 'CLIENT':
-            if (error.statusCode === 401) {
-              return { success: false, error: 'Credenciales inválidas' };
-            }
-            return { success: false, error: 'Error en la solicitud' };
-          default:
-            return { success: false, error: error.message };
-        }
-      }
-
-      return { success: false, error: 'Error desconocido. Intenta de nuevo.' };
+      const { token } = await api.post('/api/v1/auth/login', { email, password });
+      const persona = leerToken(token);
+      if (!persona) return { success: false, error: 'El servidor no devolvió una sesión válida.' };
+      api.setToken(token);
+      setUser(persona);
+      setAviso(null);
+      return { success: true };
+    } catch (error) {
+      return fallo(error);
     }
   };
 
-  const register = async (name: string, email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  const register = async (name: string, email: string, password: string): Promise<Resultado> => {
     try {
-      const response = await api.post('/api/v1/auth/register', { name, email, password, rol: 'user' });
-      console.log('Register response:', JSON.stringify(response, null, 2));
-
-      const token = response.token;
-      if (token) {
-        api.setToken(token);
-      }
-
-      const userData = response.user || response;
-
-      if (userData) {
-        setUser({
-          id: userData.id || '1',
-          name: userData.name || name,
-          email: userData.email || email,
-        });
-        return { success: true };
-      }
-      return { success: false, error: 'No se recibió información del usuario' };
-    } catch (error: any) {
-      console.error('Registration failed:', error);
-
-      // Handle ApiError with specific messages
-      if (error instanceof ApiError) {
-        switch (error.type) {
-          case 'NETWORK':
-            return { success: false, error: 'Error de conexión. Verifica tu conexión a internet.' };
-          case 'TIMEOUT':
-            return { success: false, error: 'La conexión tardó demasiado. Intenta de nuevo.' };
-          case 'SERVER':
-            return { success: false, error: 'Error del servidor. Intenta más tarde.' };
-          case 'CLIENT':
-            if (error.statusCode === 400) {
-              return { success: false, error: 'Email ya registrado o datos inválidos' };
-            }
-            return { success: false, error: 'Error en la solicitud' };
-          default:
-            return { success: false, error: error.message };
-        }
-      }
-
-      return { success: false, error: 'Error desconocido. Intenta de nuevo.' };
+      await api.post('/api/v1/auth/register', { name, email, password });
+    } catch (error) {
+      return fallo(error);
     }
+    // La API no abre sesión al registrar: hay que entrar.
+    const entrada = await login(email, password);
+    return entrada.success ? entrada : { success: false, error: `Tu cuenta está creada, pero no se pudo entrar. ${entrada.error}` };
   };
 
   const logout = () => {
-    console.log('Logout called - clearing user and token');
     setUser(null);
+    setAviso(null);
     api.setToken(null);
-    console.log('User logged out successfully');
   };
 
-  const updateUser = (updatedUser: User) => {
-    setUser(updatedUser);
+  const cambiarClave = async (actual: string, nueva: string): Promise<Resultado> => {
+    if (!user) return { success: false, error: 'Vuelve a entrar para cambiar la contraseña.' };
+    try {
+      await api.patch(`/api/v1/users/${user.id}`, { password: nueva, passwordActual: actual });
+    } catch (error) {
+      return { success: false, error: mensajeDe(error, 'No se pudo cambiar la contraseña.') };
+    }
+    // El cambio cierra todas las sesiones abiertas, también esta: se suelta ya para que
+    // una petición de fondo con el token viejo no se tome por una sesión caducada.
+    api.setToken(null);
+    if (!(await login(user.email, nueva)).success) {
+      logout();
+      setAviso('Contraseña cambiada. Entra con la nueva.');
+    }
+    return { success: true };
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: !!user,
-        login,
-        register,
-        logout,
-        updateUser,
-      }}
-    >
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, aviso, login, register, cambiarClave, logout, updateUser: setUser }}>
       {children}
     </AuthContext.Provider>
   );

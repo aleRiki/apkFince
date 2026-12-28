@@ -1,6 +1,5 @@
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 
 export interface Task {
   id: string;
@@ -31,54 +30,22 @@ export const useTasks = () => {
       const data = await api.get('/api/v1/taskt');
       setTasks(data);
     } catch (err) {
-      console.error('Error fetching tasks:', err);
-      setError('No se pudieron cargar las tareas');
+      setError(mensajeDe(err, 'No se pudieron cargar los datos.'));
     } finally {
       setLoading(false);
     }
   }, []);
 
-  const createTask = async (title: string, type: string, presupuestoId: number, userIds: number[] = []) => {
-    try {
-      const newTask = await api.post('/api/v1/taskt', {
-        title,
-        description: type,
-        type,
-        presupuestoId,
-        isCompleted: false,
-        userIds
-      });
-      setTasks(prev => [...prev, newTask]);
-      return true;
-    } catch (err) {
-      console.error('Error creating task:', err);
-      Alert.alert('Error', 'No se pudo crear la tarea');
-      return false;
-    }
-  };
-
-  const toggleTaskCompletion = async (taskId: string, _currentStatus: boolean, amount?: number) => {
-    try {
-      await api.patch(`/api/v1/taskt/${taskId}/completed`, { amount });
-      const updated = await api.get(`/api/v1/taskt/${taskId}`);
-      setTasks(prev => prev.map(t => t.id === taskId ? updated : t));
-    } catch (err) {
-      console.error('Error completing task:', err);
-      Alert.alert('Error', 'No se pudo completar la tarea. Verifica fondos suficientes.');
-    }
-  };
-
-  const deleteTask = async (taskId: string) => {
-    try {
-      await api.delete(`/api/v1/taskt/${taskId}`);
-      setTasks(prev => prev.filter(t => t.id !== taskId));
-      return true;
-    } catch (err) {
-      console.error('Error deleting task:', err);
-      Alert.alert('Error', 'No se pudo eliminar la tarea');
-      return false;
-    }
-  };
+  // Si falla, lo cuenta quien llama. La lista se relee siempre: con la red cortada no se sabe si llegó a guardarse.
+  const createTask = (title: string, type: string, presupuestoId: number, userIds: number[] = []) =>
+    api.post('/api/v1/taskt', {
+      title,
+      description: type,
+      type,
+      presupuestoId,
+      isCompleted: false,
+      userIds
+    }).finally(() => { void fetchTasks(); });
 
   useEffect(() => {
     fetchTasks();
@@ -89,8 +56,6 @@ export const useTasks = () => {
     loading,
     error,
     fetchTasks,
-    createTask,
-    toggleTaskCompletion,
-    deleteTask
+    createTask
   };
 };

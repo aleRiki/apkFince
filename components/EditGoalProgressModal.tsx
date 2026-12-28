@@ -1,5 +1,6 @@
 import { appTheme, formatCurrency } from '@/constants/appTheme';
 import { Goal, GoalUpdateData } from '@/types/goal';
+import { useEnvio } from '@/hooks/useEnvio';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -14,7 +15,7 @@ import {
 interface EditGoalProgressModalProps {
     visible: boolean;
     onClose: () => void;
-    onSubmit: (goalId: number, data: GoalUpdateData) => void;
+    onSubmit: (goalId: number, data: GoalUpdateData) => Promise<void>;
     goal: Goal | null;
 }
 
@@ -27,11 +28,13 @@ export default function EditGoalProgressModal({ visible, onClose, onSubmit, goal
         }
     }, [visible, goal]);
 
+    const { enviando, enviar } = useEnvio();
+
     const handleSubmit = () => {
-        const progreso = parseInt(progress);
+        const progreso = /^\d{1,3}$/.test(progress.trim()) ? Number(progress) : NaN;
 
         if (isNaN(progreso) || progreso < 0 || progreso > 100) {
-            alert('El progreso debe estar entre 0 y 100');
+            alert('El progreso debe ser un número entero entre 0 y 100');
             return;
         }
 
@@ -40,8 +43,10 @@ export default function EditGoalProgressModal({ visible, onClose, onSubmit, goal
             if (progreso >= 100) {
                 data.completed = true;
             }
-            onSubmit(goal.id, data);
-            onClose();
+            enviar(async () => {
+                await onSubmit(goal.id!, data);
+                onClose();
+            });
         }
     };
 
@@ -172,6 +177,7 @@ export default function EditGoalProgressModal({ visible, onClose, onSubmit, goal
                             parseInt(progress) >= 100 && styles.submitButtonSuccess
                         ]}
                         onPress={handleSubmit}
+                        disabled={enviando}
                     >
                         <Text style={styles.submitButtonText}>
                             {parseInt(progress) >= 100 ? 'Marcar Completada' : 'Guardar Progreso'}

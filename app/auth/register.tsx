@@ -1,5 +1,7 @@
 import { appTheme } from '@/constants/appTheme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useEnvio } from '@/hooks/useEnvio';
+import { problemaClave, REGLAS_CLAVE } from '@/lib/clave';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -21,11 +23,11 @@ export default function RegisterScreen() {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const { enviando: loading, enviar } = useEnvio();
     const [error, setError] = useState('');
     const { register } = useAuth();
 
-    const handleRegister = async () => {
+    const handleRegister = () => {
         if (!name || !email || !password || !confirmPassword) {
             setError('Por favor completa todos los campos');
             return;
@@ -36,22 +38,18 @@ export default function RegisterScreen() {
             return;
         }
 
-        if (password.length < 6) {
-            setError('La contraseña debe tener al menos 6 caracteres');
+        const problema = problemaClave(password);
+        if (problema) {
+            setError(problema);
             return;
         }
 
-        setLoading(true);
         setError('');
-
-        const result = await register(name, email, password);
-        setLoading(false);
-
-        if (result.success) {
-            router.push('/(tabs)');
-        } else {
-            setError(result.error || 'Error al crear la cuenta');
-        }
+        enviar(async () => {
+            const result = await register(name.trim(), email.trim(), password);
+            if (result.success) router.replace('/(tabs)');
+            else setError(result.error || 'Error al crear la cuenta');
+        });
     };
 
     return (
@@ -87,6 +85,7 @@ export default function RegisterScreen() {
                             <Feather name="user" size={20} color="#94A3B8" style={styles.inputIcon} />
                             <TextInput
                                 style={styles.input}
+                                testID="registro-nombre"
                                 placeholder="Nombre completo"
                                 placeholderTextColor="#64748B"
                                 value={name}
@@ -100,6 +99,7 @@ export default function RegisterScreen() {
                             <Feather name="mail" size={20} color="#94A3B8" style={styles.inputIcon} />
                             <TextInput
                                 style={styles.input}
+                                testID="registro-correo"
                                 placeholder="Correo electrónico"
                                 placeholderTextColor="#64748B"
                                 value={email}
@@ -115,6 +115,7 @@ export default function RegisterScreen() {
                             <Feather name="lock" size={20} color="#94A3B8" style={styles.inputIcon} />
                             <TextInput
                                 style={styles.input}
+                                testID="registro-clave"
                                 placeholder="Contraseña"
                                 placeholderTextColor="#64748B"
                                 value={password}
@@ -139,6 +140,7 @@ export default function RegisterScreen() {
                             <Feather name="lock" size={20} color="#94A3B8" style={styles.inputIcon} />
                             <TextInput
                                 style={styles.input}
+                                testID="registro-repetir"
                                 placeholder="Confirmar contraseña"
                                 placeholderTextColor="#64748B"
                                 value={confirmPassword}
@@ -147,6 +149,8 @@ export default function RegisterScreen() {
                                 autoCapitalize="none"
                             />
                         </View>
+
+                        <Text style={styles.reglas}>{REGLAS_CLAVE}</Text>
 
                         {/* Error Message */}
                         {error ? (
@@ -158,6 +162,7 @@ export default function RegisterScreen() {
 
                         {/* Register Button */}
                         <TouchableOpacity
+                            testID="registro-enviar"
                             style={[styles.registerButton, loading && styles.registerButtonDisabled]}
                             onPress={handleRegister}
                             disabled={loading}
@@ -262,6 +267,11 @@ const styles = StyleSheet.create({
     },
     eyeIcon: {
         padding: 8,
+    },
+    reglas: {
+        color: '#94A3B8',
+        fontSize: 13,
+        marginBottom: 12,
     },
     errorContainer: {
         flexDirection: 'row',

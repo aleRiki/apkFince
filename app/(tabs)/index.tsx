@@ -159,7 +159,6 @@ export default function HomeScreen() {
       const weeklyTotal = weeklyTransactions.reduce((sum: number, tx: Transaction) => sum + tx.amount, 0);
       setWeeklyChange(weeklyTotal);
     } catch (error) {
-      console.error('Error fetching data:', error);
     }
   }, []);
 

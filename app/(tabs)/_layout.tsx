@@ -1,7 +1,7 @@
 import { appTheme } from '@/constants/appTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { Feather } from '@expo/vector-icons';
-import { Tabs, useSegments, router } from 'expo-router';
+import { Redirect, Tabs, useSegments, router } from 'expo-router';
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,7 +33,7 @@ function getInitials(name: string): string {
 function TopMenu() {
   const [visible, setVisible] = useState(false);
   const segments = useSegments();
-  const currentTab = segments[1] || 'index';
+  const currentTab = (segments as string[])[1] || 'index';
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
 
@@ -161,6 +161,10 @@ function TopMenu() {
 }
 
 export default function TabLayout() {
+  const { isAuthenticated } = useAuth();
+  // Vale para salir y para una sesión caducada: el acceso explica el motivo.
+  if (!isAuthenticated) return <Redirect href='/auth/login' />;
+
   return (
     <Tabs tabBar={() => null} screenOptions={{ header: () => <TopMenu /> }}>
       <Tabs.Screen name='index' />

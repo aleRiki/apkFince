@@ -1,4 +1,6 @@
 import { appTheme } from '@/constants/appTheme';
+import { useEnvio } from '@/hooks/useEnvio';
+import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -20,7 +22,7 @@ interface DepositModalProps {
         description: string;
         cardId: number;
         category: string;
-    }) => void;
+    }) => Promise<void>;
     cardId: number;
     cardName?: string;
 }
@@ -42,6 +44,7 @@ export default function DepositModal({
 }: DepositModalProps) {
     const [amount, setAmount] = useState('');
     const [description, setDescription] = useState('');
+    const { enviando, enviar } = useEnvio();
     const [selectedCategory, setSelectedCategory] = useState('salary');
 
     useEffect(() => {
@@ -54,10 +57,10 @@ export default function DepositModal({
     }, [visible]);
 
     const handleSubmit = () => {
-        const numAmount = parseFloat(amount);
+        const numAmount = leerImporte(amount);
 
-        if (!amount || isNaN(numAmount) || numAmount <= 0) {
-            alert('Por favor ingresa un monto válido');
+        if (!numAmount) {
+            alert(numAmount === 0 ? 'El importe debe ser mayor que cero.' : AVISO_IMPORTE);
             return;
         }
 
@@ -66,15 +69,16 @@ export default function DepositModal({
             return;
         }
 
-        onSubmit({
-            transactionType: 'deposit',
-            amount: numAmount,
-            description: description.trim(),
-            cardId,
-            category: selectedCategory,
+        enviar(async () => {
+            await onSubmit({
+                transactionType: 'deposit',
+                amount: numAmount,
+                description: description.trim(),
+                cardId,
+                category: selectedCategory,
+            });
+            onClose();
         });
-
-        onClose();
     };
 
     return (
@@ -103,7 +107,8 @@ export default function DepositModal({
                                 <Text style={styles.label}>Monto (€)</Text>
                                 <TextInput
                                     style={styles.input}
-                                    placeholder="0.00"
+                                    testID="ingreso-importe"
+                                    placeholder="0,00"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     keyboardType="numeric"
                                     value={amount}
@@ -116,6 +121,7 @@ export default function DepositModal({
                                 <Text style={styles.label}>Descripción</Text>
                                 <TextInput
                                     style={styles.input}
+                                    testID="ingreso-descripcion"
                                     placeholder="Ej. Pago de nómina"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     value={description}
@@ -167,8 +173,13 @@ export default function DepositModal({
                         </View>
                     </ScrollView>
 
-                    <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-                        <Text style={styles.submitButtonText}>Registrar Ingreso</Text>
+                    <TouchableOpacity
+                        testID="ingreso-guardar"
+                        style={[styles.submitButton, enviando && { opacity: 0.7 }]}
+                        onPress={handleSubmit}
+                        disabled={enviando}
+                    >
+                        <Text style={styles.submitButtonText}>{enviando ? 'Guardando…' : 'Registrar Ingreso'}</Text>
                     </TouchableOpacity>
                 </View>
             </View>

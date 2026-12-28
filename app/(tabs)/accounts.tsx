@@ -5,10 +5,12 @@ import { appTheme, formatCurrency } from '@/constants/appTheme';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCards } from '@/hooks/useCards';
 import { useTasasCambio } from '@/hooks/useTasasCambio';
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
+import { Marca } from '@/lib/tarjeta';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   RefreshControl,
@@ -76,7 +78,7 @@ function VisualCard({ card, onDelete, onPress, index }: {
 
   return (
     <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }], marginBottom: 16 }}>
-      <TouchableOpacity activeOpacity={0.9} onPress={() => onPress(card)}>
+      <TouchableOpacity testID={`tarjeta-${card.id}`} activeOpacity={0.9} onPress={() => onPress(card)}>
         <LinearGradient colors={style.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.visualCard}>
           <View style={StyleSheet.absoluteFill}>
             <View style={styles.vcBgCircle1} />
@@ -130,9 +132,15 @@ export default function AccountsScreen() {
   const [depositModalVisible, setDepositModalVisible] = useState(false);
   const [selectedCard, setSelectedCard] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const { accounts, loading, refetch: refetchAccounts } = useAccounts();
-  const { cards, loading: cardsLoading, addCard, refetch: refetchCards } = useCards();
+  const { accounts, error: accountsError, refetch: refetchAccounts } = useAccounts();
+  const { cards, loading: cardsLoading, error: cardsError, addCard, refetch: refetchCards } = useCards();
   const { rates, refetch: refetchRates } = useTasasCambio();
+
+  // Un presupuesto o una tarea pueden haber cobrado de la tarjeta mientras se estaba en otra pantalla.
+  useFocusEffect(useCallback(() => {
+    void refetchCards();
+    void refetchAccounts();
+  }, [refetchCards, refetchAccounts]));
 
   const rateMap = useMemo(() => {
     const map: Record<string, number> = { USD: 1 };
@@ -148,18 +156,15 @@ export default function AccountsScreen() {
     }, 0);
   }, [accounts, rateMap]);
 
-  const handleAddCard = async (cardNumber: string, accountId: number) => {
-    await addCard({ number: cardNumber, account: accountId });
+  // Si algo falla, el error llega al formulario: lo explica y se queda abierto con lo escrito.
+  const handleAddCard = async (tarjeta: { number: string; marca: Marca | null }, accountId: number) => {
+    await addCard({ ...tarjeta, account: accountId });
   };
 
-  const handleAddAccount = async (accountData: any) => {
-    try {
-      await api.post('/api/v1/accounts', accountData);
-      alert('Cuenta creada exitosamente');
-      await refetchAccounts();
-    } catch (error) {
-      alert('Error al crear la cuenta');
-    }
+  const handleAddAccount = async (accountData: object) => {
+    await api.post('/api/v1/accounts', accountData);
+    void refetchAccounts();
+    alert('Cuenta creada exitosamente');
   };
 
   const handleCardPress = (card: any) => {
@@ -167,14 +172,11 @@ export default function AccountsScreen() {
     setDepositModalVisible(true);
   };
 
-  const handleDeposit = async (depositData: any) => {
-    try {
-      await api.post('/api/v1/transaction', depositData);
-      alert('Ingreso registrado exitosamente');
-      await Promise.all([refetchCards(), refetchAccounts()]);
-    } catch (error) {
-      alert('Error al registrar el ingreso');
-    }
+  const handleDeposit = async (depositData: object) => {
+    await api.post('/api/v1/transaction', depositData);
+    void refetchCards();
+    void refetchAccounts();
+    alert('Ingreso registrado exitosamente');
   };
 
   const handleDeleteCard = async (cardId: string) => {
@@ -182,7 +184,7 @@ export default function AccountsScreen() {
       await api.delete(`/api/v1/card/${cardId}`);
       await refetchCards();
     } catch (error) {
-      alert('Error al eliminar la tarjeta');
+      alert(mensajeDe(error, 'No se pudo eliminar la tarjeta'));
     }
   };
 
@@ -240,7 +242,7 @@ export default function AccountsScreen() {
             {accounts.length === 0 ? (
               <View style={styles.emptyState}>
                 <Feather name="credit-card" size={48} color={appTheme.colors.textSecondary} />
-                <Text style={styles.emptyText}>No hay cuentas registradas</Text>
+                <Text style={styles.emptyText}>{accountsError ?? 'No hay cuentas registradas'}</Text>
               </View>
             ) : (
               accounts.map(account => {
@@ -291,7 +293,7 @@ export default function AccountsScreen() {
             ) : cards.length === 0 ? (
               <View style={styles.emptyState}>
                 <Feather name="credit-card" size={48} color={appTheme.colors.textSecondary} />
-                <Text style={styles.emptyText}>No tienes tarjetas asociadas</Text>
+                <Text style={styles.emptyText}>{cardsError ?? 'No tienes tarjetas asociadas'}</Text>
               </View>
             ) : (
               cards.map((card, idx) => (
@@ -318,6 +320,8 @@ export default function AccountsScreen() {
           </TouchableOpacity>
         )}
         <TouchableOpacity
+          testID={activeTab === 'accounts' ? 'nueva-cuenta' : 'nueva-tarjeta'}
+          accessibilityLabel={activeTab === 'accounts' ? 'Nueva cuenta' : 'Nueva tarjeta'}
           style={styles.fabPrimary}
           activeOpacity={0.8}
           onPress={() => {

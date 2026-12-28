@@ -1,4 +1,5 @@
 import { appTheme } from '@/constants/appTheme';
+import { mensajeDe } from '@/services/api';
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
@@ -68,7 +69,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 onClose();
             }
         } catch (error) {
-            Alert.alert('Error', 'No se pudo actualizar el perfil');
+            Alert.alert('Error', mensajeDe(error, 'No se pudo actualizar el perfil'));
         } finally {
             setLoading(false);
         }

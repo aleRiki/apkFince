@@ -1,5 +1,6 @@
 import { appTheme } from '@/constants/appTheme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useEnvio } from '@/hooks/useEnvio';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -20,9 +21,9 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const { enviando: loading, enviar } = useEnvio();
   const [error, setError] = useState('');
-  const { login } = useAuth();
+  const { login, aviso } = useAuth();
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(40)).current;
@@ -38,20 +39,17 @@ export default function LoginScreen() {
     ]).start();
   }, []);
 
-  const handleLogin = async () => {
+  const handleLogin = () => {
     if (!email || !password) {
       setError('Por favor completa todos los campos');
       return;
     }
-    setLoading(true);
     setError('');
-    const result = await login(email, password);
-    setLoading(false);
-    if (result.success) {
-      router.push('/(tabs)');
-    } else {
-      setError(result.error || 'Error al iniciar sesión');
-    }
+    enviar(async () => {
+      const result = await login(email, password);
+      if (result.success) router.replace('/(tabs)');
+      else setError(result.error || 'Error al iniciar sesión');
+    });
   };
 
   return (
@@ -110,10 +108,10 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </View>
 
-            {error ? (
+            {error || aviso ? (
               <View style={styles.errorContainer}>
                 <Feather name="alert-circle" size={14} color="#EF4444" />
-                <Text style={styles.errorText}>{error}</Text>
+                <Text style={styles.errorText} accessibilityRole="alert">{error || aviso}</Text>
               </View>
             ) : null}
 

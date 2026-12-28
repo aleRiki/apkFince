@@ -1,5 +1,6 @@
 import { appTheme } from '@/constants/appTheme';
 import { useBanks } from '@/hooks/useBanks';
+import { useEnvio } from '@/hooks/useEnvio';
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
@@ -28,7 +29,7 @@ export default function BankListModal({
     const [isAdding, setIsAdding] = useState(false);
     const [newBankName, setNewBankName] = useState('');
     const [newBankAddress, setNewBankAddress] = useState('');
-    const [submitting, setSubmitting] = useState(false);
+    const { enviando: submitting, enviar } = useEnvio();
 
     const handleAddBank = async () => {
         if (!newBankName.trim() || !newBankAddress.trim()) {
@@ -36,8 +37,7 @@ export default function BankListModal({
             return;
         }
 
-        try {
-            setSubmitting(true);
+        await enviar(async () => {
             await addBank({
                 name: newBankName,
                 address: newBankAddress,
@@ -46,11 +46,7 @@ export default function BankListModal({
             setNewBankAddress('');
             setIsAdding(false);
             alert('Banco agregado exitosamente');
-        } catch (error) {
-            alert('Error al agregar el banco');
-        } finally {
-            setSubmitting(false);
-        }
+        });
     };
 
     return (

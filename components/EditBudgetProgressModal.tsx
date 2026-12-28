@@ -1,5 +1,8 @@
 import { appTheme, formatCurrency } from '@/constants/appTheme';
 import { Budget, BudgetUpdateData } from '@/types/budget';
+import { useEnvio } from '@/hooks/useEnvio';
+import { AVISO_IMPORTE, leerImporte, numero } from '@/lib/importe';
+import { descuentoDeAvance, usadoDe } from '@/lib/presupuesto';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -14,77 +17,53 @@ import {
 interface EditBudgetProgressModalProps {
     visible: boolean;
     onClose: () => void;
-    onSubmit: (budgetId: number, data: BudgetUpdateData) => void;
+    onSubmit: (budgetId: number, data: BudgetUpdateData) => Promise<void>;
     budget: Budget | null;
 }
 
 export default function EditBudgetProgressModal({ visible, onClose, onSubmit, budget }: EditBudgetProgressModalProps) {
     const [progress, setProgress] = useState('');
     const [montoGastado, setMontoGastado] = useState('');
+    const { enviando, enviar } = useEnvio();
+    const porcentajeCumplido = /^\d{1,3}$/.test(progress.trim()) && Number(progress) <= 100 ? Number(progress) : null;
+    const descuento = budget && porcentajeCumplido !== null ? descuentoDeAvance(budget, porcentajeCumplido) : null;
 
     useEffect(() => {
         if (visible && budget) {
             setProgress(budget.porcentajeCumplido?.toString() || '0');
-            setMontoGastado(budget.montoGastado?.toString() || '0');
+            setMontoGastado(numero(usadoDe(budget)));
         }
     }, [visible, budget]);
 
     const handleSubmit = () => {
-        const porcentajeCumplido = parseInt(progress);
-        const monto = parseFloat(montoGastado);
-
-        if (isNaN(porcentajeCumplido) || porcentajeCumplido < 0 || porcentajeCumplido > 100) {
-            alert('El porcentaje debe estar entre 0 y 100');
+        if (leerImporte(montoGastado) === null) {
+            alert(AVISO_IMPORTE);
             return;
         }
-
-        if (isNaN(monto) || monto < 0) {
-            alert('El monto gastado debe ser un número válido');
+        if (porcentajeCumplido === null) {
+            alert('El porcentaje debe ser un número entero entre 0 y 100');
             return;
         }
-
-        if (budget?.id) {
-            onSubmit(budget.id, {
-                porcentajeCumplido
-            });
+        if (!budget?.id) return;
+        const { id } = budget;
+        enviar(async () => {
+            await onSubmit(id, { porcentajeCumplido });
             onClose();
-        }
+        });
     };
 
+    // La API guarda un porcentaje entero: el importe escrito se ajusta a él y el aviso dice lo que se descontará de verdad.
     const handleProgressChange = (text: string) => {
         setProgress(text);
-        if (budget && text !== '') {
-            const percent = parseFloat(text);
-            if (!isNaN(percent)) {
-                const calculatedMonto = (percent / 100) * budget.presupuesto;
-                setMontoGastado(calculatedMonto.toFixed(2));
-            }
-        } else if (text === '') {
-            setMontoGastado('');
-        }
+        if (!budget) return;
+        setMontoGastado(/^\d{1,3}$/.test(text.trim()) ? numero((Number(text) / 100) * budget.presupuesto) : '');
     };
 
     const handleMontoChange = (text: string) => {
         setMontoGastado(text);
-        if (budget && text !== '') {
-            const monto = parseFloat(text);
-            if (!isNaN(monto)) {
-                let calculatedPercent = (monto / budget.presupuesto) * 100;
-                // Cap at 100 for display if needed, but allow calculation
-                if (calculatedPercent > 100) calculatedPercent = 100;
-                setProgress(Math.round(calculatedPercent).toString());
-            }
-        } else if (text === '') {
-            setProgress('');
-        }
-    };
-
-    const quickSetProgress = (value: number) => {
-        setProgress(value.toString());
-        if (budget) {
-            const calculatedMonto = (value / 100) * budget.presupuesto;
-            setMontoGastado(calculatedMonto.toFixed(2));
-        }
+        if (!budget) return;
+        const monto = leerImporte(text);
+        setProgress(monto === null ? '' : Math.min(100, Math.round((monto / budget.presupuesto) * 100)).toString());
     };
 
     return (
@@ -115,7 +94,7 @@ export default function EditBudgetProgressModal({ visible, onClose, onSubmit, bu
                             <Text style={styles.label}>Monto gastado (€)</Text>
                             <TextInput
                                 style={styles.input}
-                                placeholder="0.00"
+                                placeholder="0,00"
                                 placeholderTextColor={appTheme.colors.textSecondary}
                                 keyboardType="numeric"
                                 value={montoGastado}
@@ -150,7 +129,7 @@ export default function EditBudgetProgressModal({ visible, onClose, onSubmit, bu
                                             styles.quickButton,
                                             progress === value.toString() && styles.quickButtonActive
                                         ]}
-                                        onPress={() => quickSetProgress(value)}
+                                        onPress={() => handleProgressChange(value.toString())}
                                     >
                                         <Text style={[
                                             styles.quickButtonText,
@@ -170,18 +149,27 @@ export default function EditBudgetProgressModal({ visible, onClose, onSubmit, bu
                                 <View
                                     style={[
                                         styles.previewFill,
-                                        { width: `${Math.min(Math.max(parseInt(progress) || 0, 0), 100)}%` }
+                                        { width: `${Math.min(Math.max(porcentajeCumplido ?? 0, 0), 100)}%` }
                                     ]}
                                 />
                             </View>
                         </View>
                     </View>
 
+                    {descuento !== null && (
+                        <Text style={styles.descuento} accessibilityLiveRegion="polite">
+                            {descuento > 0
+                                ? `Se descontarán ${numero(descuento)} de la tarjeta.`
+                                : 'No se descontará nada de la tarjeta.'}
+                        </Text>
+                    )}
+
                     <TouchableOpacity
-                        style={styles.submitButton}
+                        style={[styles.submitButton, enviando && { opacity: 0.7 }]}
                         onPress={handleSubmit}
+                        disabled={enviando}
                     >
-                        <Text style={styles.submitButtonText}>Actualizar Progreso</Text>
+                        <Text style={styles.submitButtonText}>{enviando ? 'Guardando…' : 'Actualizar Progreso'}</Text>
                     </TouchableOpacity>
                 </View>
             </View>
@@ -190,6 +178,13 @@ export default function EditBudgetProgressModal({ visible, onClose, onSubmit, bu
 }
 
 const styles = StyleSheet.create({
+    descuento: {
+        fontSize: 15,
+        fontWeight: '600',
+        color: appTheme.colors.text,
+        textAlign: 'center',
+        marginBottom: 16,
+    },
     overlay: {
         flex: 1,
         backgroundColor: 'rgba(0,0,0,0.5)',

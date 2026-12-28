@@ -9,9 +9,7 @@ export default function LogoutButton() {
     const { logout } = useAuth();
 
     const handleLogout = () => {
-        console.log('Logout button clicked!');
         logout();
-        console.log('Navigating to login...');
         router.push('/auth/login');
     };
 

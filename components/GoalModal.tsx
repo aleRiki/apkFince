@@ -1,6 +1,8 @@
 import { appTheme, formatCurrency } from '@/constants/appTheme';
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
 import { GoalCreateData } from '@/types/goal';
+import { useEnvio } from '@/hooks/useEnvio';
+import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -43,7 +45,7 @@ interface Account {
 interface GoalModalProps {
     visible: boolean;
     onClose: () => void;
-    onSubmit: (goalData: GoalCreateData) => void;
+    onSubmit: (goalData: GoalCreateData) => Promise<void>;
 }
 
 export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps) {
@@ -99,7 +101,7 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
             const data = await api.get('/api/v1/presupuesto');
             setBudgets(data);
         } catch (error) {
-            console.error('Error fetching budgets:', error);
+            alert(mensajeDe(error, 'No se pudieron cargar los presupuestos.'));
         } finally {
             setLoadingBudgets(false);
         }
@@ -110,8 +112,8 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
         try {
             const data = await api.get('/api/v1/card');
             setCards(data);
-        } catch (error) {
-            console.error('Error fetching cards:', error);
+        } catch {
+            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
         } finally {
             setLoadingCards(false);
         }
@@ -121,8 +123,8 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
         try {
             const data = await api.get('/api/v1/accounts');
             setAccounts(data);
-        } catch (error) {
-            console.error('Error fetching accounts:', error);
+        } catch {
+            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
         }
     };
 
@@ -131,8 +133,8 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
         try {
             const data = await api.get('/api/v1/users');
             setUsers(data);
-        } catch (error) {
-            console.error('Error fetching users:', error);
+        } catch {
+            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
         } finally {
             setLoadingUsers(false);
         }
@@ -146,14 +148,16 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
         );
     };
 
+    const { enviando, enviar } = useEnvio();
+
     const handleSubmit = () => {
         if (!name.trim()) {
             alert('Por favor ingresa un nombre para la meta');
             return;
         }
-        const amountNum = parseFloat(amount);
-        if (isNaN(amountNum) || amountNum <= 0) {
-            alert('Por favor ingresa un monto válido para la meta');
+        const amountNum = leerImporte(amount);
+        if (!amountNum) {
+            alert(amountNum === 0 ? 'El importe debe ser mayor que cero.' : AVISO_IMPORTE);
             return;
         }
         if (type === 'gasto') {
@@ -168,17 +172,19 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
             }
         }
 
-        onSubmit({
-            name,
-            description,
-            type,
-            amount: amountNum,
-            presupuestoId: type === 'gasto' ? selectedPresupuestoId! : undefined,
-            cardId: type === 'ahorro' ? selectedCardId! : undefined,
-            accountId: type === 'ahorro' ? selectedAccountId! : undefined,
-            userIds: selectedUserIds,
+        enviar(async () => {
+            await onSubmit({
+                name,
+                description,
+                type,
+                amount: amountNum,
+                presupuestoId: type === 'gasto' ? selectedPresupuestoId! : undefined,
+                cardId: type === 'ahorro' ? selectedCardId! : undefined,
+                accountId: type === 'ahorro' ? selectedAccountId! : undefined,
+                userIds: selectedUserIds,
+            });
+            onClose();
         });
-        onClose();
     };
 
     return (
@@ -203,6 +209,7 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
                                 <Text style={styles.label}>Nombre de la meta</Text>
                                 <TextInput
                                     style={styles.input}
+                                    testID="meta-nombre"
                                     placeholder="Ej. Ahorro para vacaciones"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     value={name}
@@ -259,7 +266,8 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
                                 <Text style={styles.label}>Monto objetivo</Text>
                                 <TextInput
                                     style={styles.input}
-                                    placeholder="Ej. 500.00"
+                                    testID="meta-importe"
+                                    placeholder="Ej. 500,00"
                                     placeholderTextColor={appTheme.colors.textSecondary}
                                     keyboardType="decimal-pad"
                                     value={amount}
@@ -298,6 +306,7 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
                                         <View>
                                             <TouchableOpacity
                                                 style={styles.dropdownButton}
+                                                testID="meta-elegir-presupuesto"
                                                 onPress={() => setIsBudgetDropdownOpen(!isBudgetDropdownOpen)}
                                             >
                                                 <Feather name="briefcase" size={20} color={appTheme.colors.textSecondary} />
@@ -318,6 +327,7 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
                                                     {budgets.map((budget) => (
                                                         <TouchableOpacity
                                                             key={budget.id}
+                                                            testID={`meta-presupuesto-${budget.id}`}
                                                             style={[
                                                                 styles.dropdownItem,
                                                                 selectedPresupuestoId === budget.id && styles.selectedDropdownItem,
@@ -511,10 +521,12 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
                     </ScrollView>
 
                     <TouchableOpacity
-                        style={styles.submitButton}
+                        testID="meta-guardar"
+                        style={[styles.submitButton, enviando && { opacity: 0.7 }]}
                         onPress={handleSubmit}
+                        disabled={enviando}
                     >
-                        <Text style={styles.submitButtonText}>Crear Meta</Text>
+                        <Text style={styles.submitButtonText}>{enviando ? 'Guardando…' : 'Crear Meta'}</Text>
                     </TouchableOpacity>
                 </View>
             </View>

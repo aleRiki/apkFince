@@ -10,7 +10,8 @@ import { appTheme, formatCurrency } from '@/constants/appTheme';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useGoals } from '@/hooks/useGoals';
 import { useTasks } from '@/hooks/useTasks';
-import { api } from '@/services/api';
+import { BudgetCreateData, BudgetUpdateData } from '@/types/budget';
+import { GoalCreateData, GoalUpdateData } from '@/types/goal';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
@@ -65,95 +66,36 @@ export default function BudgetsScreen() {
   const [editGoalModalVisible, setEditGoalModalVisible] = useState(false);
 
   // Use custom hooks for data management
-  const { budgets, loading: budgetsLoading, createBudget, updateBudget, fetchBudgets } = useBudgets();
-  const { goals, loading: goalsLoading, createGoal, fetchGoals, updateGoal } = useGoals();
+  const { budgets, loading: budgetsLoading, error: budgetsError, createBudget, updateBudget, fetchBudgets } = useBudgets();
+  const { goals, loading: goalsLoading, error: goalsError, createGoal, fetchGoals, updateGoal } = useGoals();
 
   // Tasks hook
-  const { tasks, loading: tasksLoading, createTask, toggleTaskCompletion, deleteTask, fetchTasks } = useTasks();
+  const { tasks, loading: tasksLoading, error: tasksError, createTask, fetchTasks } = useTasks();
 
-  const handleCreateBudget = async (budgetData: any) => {
-    const success = await createBudget(budgetData);
-    if (success) {
-      setBudgetModalVisible(false);
-      alert('Presupuesto creado exitosamente');
-    }
+  // Si algo falla, el error llega al formulario: lo explica y se queda abierto con lo escrito.
+  const handleCreateBudget = async (budgetData: BudgetCreateData) => {
+    await createBudget(budgetData);
+    alert('Presupuesto creado exitosamente');
   };
 
-  const handleCreateGoal = async (goalData: any) => {
-    const success = await createGoal(goalData);
-    if (success) {
-      setGoalModalVisible(false);
-      alert('Meta creada exitosamente');
-    }
+  const handleCreateGoal = async (goalData: GoalCreateData) => {
+    await createGoal(goalData);
+    alert('Meta creada exitosamente');
   };
 
-  const handleCreateTask = async (taskData: any) => {
-    const success = await createTask(taskData.title, taskData.type, taskData.presupuestoId, taskData.userIds || []);
-    if (success) {
-      setTaskModalVisible(false);
-      alert('Tarea creada exitosamente');
-    }
+  const handleCreateTask = async (taskData: { title: string; type: string; presupuestoId: number; userIds: number[] }) => {
+    await createTask(taskData.title, taskData.type, taskData.presupuestoId, taskData.userIds);
+    alert('Tarea creada exitosamente');
   };
 
-  const handleCompleteTask = async (taskId: string, _amount: number) => {
-    await fetchTasks();
+  const handleCompleteTask = async () => {
+    await Promise.all([fetchTasks(), fetchBudgets()]);
   };
 
-  const getTransactionCategory = (budgetName: string): string => {
-    const lowerName = budgetName.toLowerCase();
-    if (lowerName.includes('alquiler') || lowerName.includes('renta')) return 'rent';
-    if (lowerName.includes('comida') || lowerName.includes('supermercado') || lowerName.includes('food')) return 'food_groceries';
-    if (lowerName.includes('entretenimiento') || lowerName.includes('cine')) return 'entertainment';
-    if (lowerName.includes('transporte') || lowerName.includes('gasolina') || lowerName.includes('uber')) return 'transportation';
-    if (lowerName.includes('luz') || lowerName.includes('electricidad')) return 'utilities_electricity';
-    if (lowerName.includes('telefono') || lowerName.includes('celular')) return 'utilities_phone';
-    if (lowerName.includes('internet') || lowerName.includes('wifi')) return 'utilities_internet';
-    if (lowerName.includes('deuda') || lowerName.includes('prestamo')) return 'debt_payment';
-    if (lowerName.includes('salud') || lowerName.includes('farmacia') || lowerName.includes('medico')) return 'health_care';
-    if (lowerName.includes('compras') || lowerName.includes('shopping') || lowerName.includes('ropa')) return 'shopping';
-    return 'other_expense';
-  };
-
-  const handleUpdateBudgetProgress = async (budgetId: number, data: any) => {
-    // Find current budget state before update
-    const currentBudget = budgets.find(b => b.id === budgetId);
-    console.log('Current budget found:', JSON.stringify(currentBudget, null, 2));
-
-    // Optimistic calculation for transaction
-    if (currentBudget && data.porcentajeCumplido !== undefined) {
-      const previousPercent = currentBudget.porcentajeCumplido || 0;
-      const newPercent = data.porcentajeCumplido;
-
-      if (newPercent > previousPercent) {
-        const deltaPercent = newPercent - previousPercent;
-        const deltaAmount = (deltaPercent / 100) * currentBudget.presupuesto;
-
-        if (deltaAmount > 0) {
-          try {
-            const transactionCategory = getTransactionCategory(currentBudget.name);
-            const transactionData = {
-              transactionType: 'withdraw',
-              category: transactionCategory,
-              amount: deltaAmount,
-              description: `Gasto automático: ${currentBudget.name}`,
-              cardId: currentBudget.card?.id || currentBudget.cardId
-            };
-
-            console.log('Creating automatic transaction:', JSON.stringify(transactionData));
-            await api.post('/api/v1/transaction', transactionData);
-          } catch (error) {
-            console.error('Error creating automatic transaction:', error);
-            // Don't block the UI update if transaction fails
-          }
-        }
-      }
-    }
-
-    const success = await updateBudget(budgetId, data);
-    if (success) {
-      setEditProgressModalVisible(false);
-      alert('Progreso actualizado y gasto registrado');
-    }
+  // El gasto del avance lo crea la API al guardar el porcentaje: aquí no se crea otro.
+  const handleUpdateBudgetProgress = async (budgetId: number, data: BudgetUpdateData) => {
+    await updateBudget(budgetId, data);
+    alert('Progreso actualizado');
   };
 
   const handleBudgetPress = (budget: any) => {
@@ -161,20 +103,13 @@ export default function BudgetsScreen() {
     setEditProgressModalVisible(true);
   };
 
-  const handleUpdateGoal = async (goalId: number, data: any) => {
-    const success = await updateGoal(goalId, data);
-    if (success) {
-      setEditGoalModalVisible(false);
-    }
+  const handleUpdateGoal = async (goalId: number, data: GoalUpdateData) => {
+    await updateGoal(goalId, data);
   };
 
   const openEditGoal = (goal: any) => {
     setSelectedGoal(goal);
     setEditGoalModalVisible(true);
-  };
-
-  const handleRefresh = async () => {
-    await Promise.all([fetchBudgets(), fetchGoals(), fetchTasks()]);
   };
 
   return (
@@ -284,7 +219,7 @@ export default function BudgetsScreen() {
                 <View style={{ alignItems: 'center', padding: 20 }}>
                   <Feather name="dollar-sign" size={48} color={appTheme.colors.textSecondary} />
                   <Text style={[styles.emptyText, { marginTop: 16 }]}>
-                    No tienes presupuestos creados
+                    {budgetsError ?? 'No tienes presupuestos creados'}
                   </Text>
                   <Text style={styles.hintText}>
                     Toca el botón + para agregar un nuevo presupuesto
@@ -381,7 +316,7 @@ export default function BudgetsScreen() {
               <View style={{ alignItems: 'center', padding: 20 }}>
                 <Feather name="target" size={48} color={appTheme.colors.textSecondary} />
                 <Text style={[styles.emptyText, { marginTop: 16 }]}>
-                  No tienes metas creadas
+                  {goalsError ?? 'No tienes metas creadas'}
                 </Text>
                 <Text style={styles.hintText}>
                   Toca el botón + para agregar una nueva meta
@@ -458,7 +393,7 @@ export default function BudgetsScreen() {
               <View style={{ alignItems: 'center', padding: 20 }}>
                 <Feather name="check-circle" size={48} color={appTheme.colors.textSecondary} />
                 <Text style={[styles.emptyText, { marginTop: 16 }]}>
-                  No tienes tareas pendientes
+                  {tasksError ?? 'No tienes tareas pendientes'}
                 </Text>
                 <Text style={styles.hintText}>
                   Toca el botón + para agregar una nueva tarea
@@ -473,7 +408,7 @@ export default function BudgetsScreen() {
                     setSelectedTaskId(id);
                     setTaskDetailModalVisible(true);
                   }}
-                  onShare={(t) => console.log('Sharing', t)}
+                  onShare={() => {}}
                   onPress={(id) => {
                     setSelectedTaskId(id);
                     setTaskDetailModalVisible(true);
@@ -490,6 +425,8 @@ export default function BudgetsScreen() {
 
       {/* FAB */}
       <TouchableOpacity
+        testID="crear"
+        accessibilityLabel="Crear"
         style={styles.fab}
         activeOpacity={0.8}
         onPress={() => {

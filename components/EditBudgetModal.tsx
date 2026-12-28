@@ -1,4 +1,5 @@
 import { appTheme } from '@/constants/appTheme';
+import { leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -30,8 +31,8 @@ export default function EditBudgetModal({ visible, onClose, onSubmit, currentBud
     }, [currentBudget]);
 
     const handleSubmit = () => {
-        const newLimit = parseFloat(limit);
-        if (!isNaN(newLimit) && newLimit > 0) {
+        const newLimit = leerImporte(limit);
+        if (newLimit) {
             onSubmit(newLimit);
             onClose();
         }

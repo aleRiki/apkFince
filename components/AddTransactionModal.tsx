@@ -1,5 +1,7 @@
 import { appTheme } from '@/constants/appTheme';
 import { useCards } from '@/hooks/useCards';
+import { useEnvio } from '@/hooks/useEnvio';
+import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
@@ -24,37 +26,32 @@ export default function AddTransactionModal({ visible, onClose, onSubmit }: AddT
     const [amount, setAmount] = useState('');
     const [description, setDescription] = useState('');
     const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
-    const [loading, setLoading] = useState(false);
+    const { enviando: loading, enviar } = useEnvio();
     const [showCardPicker, setShowCardPicker] = useState(false);
     const { cards } = useCards();
 
     const selectedCard = cards.find(card => card.id === selectedCardId);
 
-    const handleSubmit = async () => {
+    const handleSubmit = () => {
         if (!amount || !description || !selectedCardId) {
             alert('Por favor, completa todos los campos');
             return;
         }
 
-        const amountNum = parseFloat(amount);
-        if (isNaN(amountNum) || amountNum <= 0) {
-            alert('Por favor, ingresa un monto válido');
+        const amountNum = leerImporte(amount);
+        if (!amountNum) {
+            alert(AVISO_IMPORTE);
             return;
         }
 
-        try {
-            setLoading(true);
+        enviar(async () => {
             await onSubmit(transactionType, amountNum, description, selectedCardId);
             setAmount('');
             setDescription('');
             setSelectedCardId(null);
             setTransactionType('deposit');
             onClose();
-        } catch (error) {
-            alert('Error al crear la transacción. Inténtalo de nuevo.');
-        } finally {
-            setLoading(false);
-        }
+        });
     };
 
     const handleClose = () => {

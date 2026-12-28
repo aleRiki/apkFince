@@ -1,5 +1,5 @@
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
 import { useCallback, useEffect, useState } from 'react';
 
 export interface Account {
@@ -31,7 +31,6 @@ export const useAccounts = () => {
     try {
       setLoading(true);
       const data = await api.get('/api/v1/accounts');
-      console.log('Accounts data:', JSON.stringify(data, null, 2));
       
       // Ensure data is an array, or extract it if nested
       const accountsList = Array.isArray(data) ? data : (data.accounts || []);
@@ -70,8 +69,7 @@ export const useAccounts = () => {
       
       setAccounts(transformedAccounts);
     } catch (err) {
-      console.error('Error fetching accounts:', err);
-      setError('Failed to fetch accounts');
+      setError(mensajeDe(err, 'No se pudieron cargar los datos.'));
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,4 @@
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
 import { useEffect, useState } from 'react';
 
 export interface Transaction {
@@ -37,24 +37,15 @@ export function useTransactions() {
       setTransactions(data);
       setError(null);
     } catch (err) {
-      console.error('Error fetching transactions:', err);
-      setError('Failed to load transactions');
+      setError(mensajeDe(err, 'No se pudieron cargar los datos.'));
       setTransactions([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const createTransaction = async (transactionData: CreateTransactionData) => {
-    try {
-      const newTransaction = await api.post('/api/v1/transaction', transactionData);
-      await fetchTransactions(); // Refresh the list
-      return newTransaction;
-    } catch (err) {
-      console.error('Error creating transaction:', err);
-      throw err;
-    }
-  };
+  const createTransaction = (transactionData: CreateTransactionData) =>
+    api.post('/api/v1/transaction', transactionData).finally(() => { void fetchTransactions(); });
 
   useEffect(() => {
     fetchTransactions();

@@ -1,4 +1,5 @@
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
+import { Marca } from '@/lib/tarjeta';
 import { useCallback, useEffect, useState } from 'react';
 
 export interface Card {
@@ -21,13 +22,11 @@ export const useCards = () => {
     try {
       setLoading(true);
       const data = await api.get('/api/v1/card');
-      console.log('Cards data:', JSON.stringify(data, null, 2));
       
       const cardsList = Array.isArray(data) ? data : (data.cards || []);
       setCards(cardsList);
     } catch (err) {
-      console.error('Error fetching cards:', err);
-      setError('Failed to fetch cards');
+      setError(mensajeDe(err, 'No se pudieron cargar los datos.'));
     } finally {
       setLoading(false);
     }
@@ -37,17 +36,9 @@ export const useCards = () => {
     fetchCards();
   }, [fetchCards]);
 
-  const addCard = async (cardData: { number: string; account: number }) => {
-    try {
-      const newCard = await api.post('/api/v1/card', cardData);
-      console.log('Card created:', newCard);
-      await fetchCards(); // Refresh the list
-      return true;
-    } catch (err) {
-      console.error('Error creating card:', err);
-      throw err;
-    }
-  };
+  // El número completo no debe llegar aquí: ver `datosTarjeta`.
+  const addCard = (cardData: { number: string; marca: Marca | null; account: number }) =>
+    api.post('/api/v1/card', cardData).finally(() => { void fetchCards(); });
 
   return { cards, loading, error, addCard, refetch: fetchCards };
 };
