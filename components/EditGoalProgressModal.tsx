@@ -3,14 +3,9 @@ import { Goal, GoalUpdateData } from '@/types/goal';
 import { useEnvio } from '@/hooks/useEnvio';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import {
-    Modal,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface EditGoalProgressModalProps {
     visible: boolean;
@@ -57,15 +52,13 @@ export default function EditGoalProgressModal({ visible, onClose, onSubmit, goal
     return (
         <Modal
             visible={visible}
-            transparent
-            animationType="fade"
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.content}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Actualizar Meta</Text>
-                        <TouchableOpacity onPress={onClose}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -192,13 +185,13 @@ export default function EditGoalProgressModal({ visible, onClose, onSubmit, goal
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'center',
-        padding: 20,
+        backgroundColor: 'transparent',
+        justifyContent: 'flex-end',
     },
     content: {
         backgroundColor: appTheme.colors.background,
-        borderRadius: 24,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
         padding: 24,
     },
     header: {
@@ -208,7 +201,7 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     title: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: appTheme.colors.text,
     },
@@ -225,7 +218,7 @@ const styles = StyleSheet.create({
         marginBottom: 4,
     },
     goalDescription: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
         marginBottom: 8,
     },
@@ -233,7 +226,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+        backgroundColor: appTheme.colors.suave,
         alignSelf: 'flex-start',
         paddingHorizontal: 8,
         paddingVertical: 4,
@@ -241,7 +234,7 @@ const styles = StyleSheet.create({
         marginBottom: 6,
     },
     typeText: {
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '600',
         textTransform: 'capitalize',
     },
@@ -249,7 +242,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+        backgroundColor: appTheme.colors.suave,
         alignSelf: 'flex-start',
         paddingHorizontal: 8,
         paddingVertical: 4,
@@ -257,7 +250,7 @@ const styles = StyleSheet.create({
         marginBottom: 6,
     },
     amountText: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.primary,
         fontWeight: '600',
     },
@@ -265,7 +258,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+        backgroundColor: appTheme.colors.suave,
         alignSelf: 'flex-start',
         paddingHorizontal: 8,
         paddingVertical: 4,
@@ -273,7 +266,7 @@ const styles = StyleSheet.create({
         marginBottom: 6,
     },
     budgetName: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.primary,
         fontWeight: '600',
     },
@@ -285,8 +278,8 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     label: {
-        fontSize: 14,
-        color: appTheme.colors.textSecondary,
+        fontSize: 15,
+        color: appTheme.colors.text,
         fontWeight: '600',
     },
     input: {
@@ -295,11 +288,11 @@ const styles = StyleSheet.create({
         padding: 16,
         color: appTheme.colors.text,
         fontSize: 16,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     helperText: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
         fontStyle: 'italic',
     },
@@ -307,7 +300,7 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     quickActionsLabel: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
         fontWeight: '600',
     },
@@ -321,8 +314,8 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         borderRadius: 10,
         backgroundColor: appTheme.colors.backgroundCard,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         minWidth: 45,
         alignItems: 'center',
     },
@@ -331,7 +324,7 @@ const styles = StyleSheet.create({
         borderColor: appTheme.colors.primary,
     },
     quickButtonText: {
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: '600',
         color: appTheme.colors.text,
     },
@@ -342,13 +335,13 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     previewLabel: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
         fontWeight: '600',
     },
     previewBar: {
         height: 8,
-        backgroundColor: 'rgba(148, 163, 184, 0.2)',
+        backgroundColor: appTheme.colors.linea,
         borderRadius: 4,
         overflow: 'hidden',
     },
@@ -358,7 +351,7 @@ const styles = StyleSheet.create({
         borderRadius: 4,
     },
     previewStatus: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.text,
         fontWeight: '600',
         textAlign: 'center',
@@ -367,7 +360,7 @@ const styles = StyleSheet.create({
     submitButton: {
         backgroundColor: appTheme.colors.primary,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
         alignItems: 'center',
     },
     submitButtonSuccess: {

@@ -7,7 +7,7 @@ export const mockAccounts = [
     bank: 'Santander',
     lastDigits: '1234',
     balance: 1520.50,
-    color: ['#0EA5A4', '#0D8F8E'],
+    color: ['#002A8F', '#002A8F'],
   },
   {
     id: '2',
@@ -16,7 +16,7 @@ export const mockAccounts = [
     bank: 'BBVA',
     lastDigits: '5678',
     balance: 12300.00,
-    color: ['#10B981', '#059669'],
+    color: ['#006BB0', '#006BB0'],
   },
 ];
 
@@ -28,7 +28,7 @@ export const mockCreditCards = [
     lastDigits: '4321',
     balance: 2850.00,
     limit: 5000.00,
-    color: ['#FB923C', '#F97316'],
+    color: ['#FB923C', '#8A5A00'],
   },
 ];
 
@@ -101,11 +101,11 @@ export const mockBudgets = [
 ];
 
 export const mockCategoryExpenses = [
-  { category: 'Hogar', amount: 690.28, percentage: 35, color: '#8B5CF6' },
-  { category: 'Transporte', amount: 493.88, percentage: 25, color: '#3B82F6' },
+  { category: 'Hogar', amount: 690.28, percentage: 35, color: '#0072B1' },
+  { category: 'Transporte', amount: 493.88, percentage: 25, color: '#002A8F' },
   { category: 'Ocio', amount: 296.33, percentage: 15, color: '#EC4899' },
-  { category: 'Comida', amount: 197.55, percentage: 10, color: '#F59E0B' },
-  { category: 'Otros', amount: 197.46, percentage: 10, color: '#64748B' },
+  { category: 'Comida', amount: 197.55, percentage: 10, color: '#8A5A00' },
+  { category: 'Otros', amount: 197.46, percentage: 10, color: '#55607A' },
 ];
 
 export const mockMonthlyData = [

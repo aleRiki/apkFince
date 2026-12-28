@@ -1,7 +1,8 @@
-import { appTheme, getPercentage } from '@/constants/appTheme';
+import { appTheme } from '@/constants/appTheme';
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Texto';
 
 interface BudgetProgressProps {
   category: string;
@@ -20,8 +21,8 @@ export default function BudgetProgress({
   icon = 'circle',
   color,
 }: BudgetProgressProps) {
-  const percentage = getPercentage(spent, budget);
-  const barColor = color || appTheme.categoryColors[category as keyof typeof appTheme.categoryColors] || appTheme.colors.primary;
+  const percentage = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
+  const barColor = color || appTheme.colors.primary;
   
   // Determine status color based on percentage
   const getStatusColor = () => {
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   percentageContainer: {
-    backgroundColor: 'rgba(148, 163, 184, 0.1)',
+    backgroundColor: appTheme.colors.linea,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -122,7 +123,7 @@ const styles = StyleSheet.create({
   },
   progressBarBackground: {
     height: 8,
-    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+    backgroundColor: appTheme.colors.linea,
     borderRadius: 4,
     overflow: 'hidden',
   },

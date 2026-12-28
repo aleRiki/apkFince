@@ -3,15 +3,9 @@ import { useEnvio } from '@/hooks/useEnvio';
 import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import {
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface DepositModalProps {
     visible: boolean;
@@ -84,8 +78,6 @@ export default function DepositModal({
     return (
         <Modal
             visible={visible}
-            transparent
-            animationType="slide"
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
@@ -95,7 +87,7 @@ export default function DepositModal({
                             <Text style={styles.title}>Registrar Ingreso</Text>
                             {cardName && <Text style={styles.subtitle}>{cardName}</Text>}
                         </View>
-                        <TouchableOpacity onPress={onClose}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -190,7 +182,7 @@ export default function DepositModal({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: 'transparent',
         justifyContent: 'flex-end',
     },
     content: {
@@ -209,8 +201,8 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     title: {
-        fontSize: 24,
-        fontWeight: '900',
+        fontSize: 22,
+        fontWeight: '700',
         color: appTheme.colors.text,
     },
     subtitle: {
@@ -226,8 +218,8 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     label: {
-        fontSize: 14,
-        color: appTheme.colors.textSecondary,
+        fontSize: 15,
+        color: appTheme.colors.text,
         fontWeight: '600',
     },
     input: {
@@ -236,8 +228,8 @@ const styles = StyleSheet.create({
         padding: 16,
         color: appTheme.colors.text,
         fontSize: 16,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     categoriesGrid: {
         flexDirection: 'row',
@@ -270,7 +262,7 @@ const styles = StyleSheet.create({
         backgroundColor: appTheme.colors.primary,
     },
     categoryName: {
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: '600',
         color: appTheme.colors.text,
         textAlign: 'center',
@@ -279,9 +271,9 @@ const styles = StyleSheet.create({
         color: appTheme.colors.primary,
     },
     submitButton: {
-        backgroundColor: appTheme.colors.success,
+        backgroundColor: appTheme.colors.primary,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
         alignItems: 'center',
     },
     submitButtonText: {

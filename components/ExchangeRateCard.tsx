@@ -1,7 +1,8 @@
 import { appTheme } from '@/constants/appTheme';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Texto';
 
 interface ExchangeRateCardProps {
   currency: string;
@@ -69,7 +70,7 @@ export default function ExchangeRateCard({
         </View>
       </View>
       {previousRate && (
-        <View style={[styles.badge, { backgroundColor: isUp ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)' }]}>
+        <View style={[styles.badge, { backgroundColor: isUp ? appTheme.colors.suave : appTheme.colors.suaveError }]}>
           <Feather name={isUp ? 'trending-up' : 'trending-down'} size={12} color={isUp ? appTheme.colors.success : appTheme.colors.error} />
           <Text style={[styles.badgeText, { color: isUp ? appTheme.colors.success : appTheme.colors.error }]}>
             {change.toFixed(2)}%
@@ -91,7 +92,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: 'rgba(148,163,184,0.06)',
+    borderColor: appTheme.colors.borde,
   },
   left: {
     flexDirection: 'row',

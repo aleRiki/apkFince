@@ -7,16 +7,9 @@ import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { AvisoCarga } from '@/components/AvisoCarga';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import {
-    ActivityIndicator,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface User {
     id: number;
@@ -147,15 +140,13 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
     return (
         <Modal
             visible={visible}
-            transparent
-            animationType="fade"
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.content}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Nuevo Presupuesto</Text>
-                        <TouchableOpacity onPress={onClose}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -336,13 +327,13 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'center',
-        padding: 20,
+        backgroundColor: 'transparent',
+        justifyContent: 'flex-end',
     },
     content: {
         backgroundColor: appTheme.colors.background,
-        borderRadius: 24,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
         padding: 24,
         maxHeight: '90%',
     },
@@ -353,7 +344,7 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     title: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: appTheme.colors.text,
     },
@@ -365,8 +356,8 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     label: {
-        fontSize: 14,
-        color: appTheme.colors.textSecondary,
+        fontSize: 15,
+        color: appTheme.colors.text,
         fontWeight: '600',
     },
     input: {
@@ -375,8 +366,8 @@ const styles = StyleSheet.create({
         padding: 16,
         color: appTheme.colors.text,
         fontSize: 16,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     textArea: {
         minHeight: 80,
@@ -392,8 +383,8 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         padding: 16,
         gap: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     selectedOption: {
         backgroundColor: appTheme.colors.primary,
@@ -411,7 +402,7 @@ const styles = StyleSheet.create({
     submitButton: {
         backgroundColor: appTheme.colors.primary,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
         alignItems: 'center',
     },
     submitButtonText: {
@@ -420,7 +411,7 @@ const styles = StyleSheet.create({
         fontWeight: '700',
     },
     helperText: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
         fontStyle: 'italic',
         marginBottom: 8,
@@ -442,15 +433,15 @@ const styles = StyleSheet.create({
     },
     userChipText: {
         color: '#FFF',
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: '600',
     },
     searchContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: appTheme.colors.backgroundCard,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         borderRadius: 12,
         paddingHorizontal: 12,
     },
@@ -467,8 +458,8 @@ const styles = StyleSheet.create({
         marginTop: 8,
         backgroundColor: appTheme.colors.backgroundCard,
         borderRadius: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         maxHeight: 200,
     },
     userResultItem: {
@@ -476,7 +467,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         padding: 12,
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(148, 163, 184, 0.1)',
+        borderBottomColor: appTheme.colors.linea,
         gap: 12,
     },
     userAvatar: {
@@ -498,7 +489,7 @@ const styles = StyleSheet.create({
     },
     userEmail: {
         color: appTheme.colors.textSecondary,
-        fontSize: 12,
+        fontSize: 13,
     },
     noResultsText: {
         padding: 16,
@@ -518,7 +509,7 @@ const styles = StyleSheet.create({
         textAlign: 'center',
     },
     emptyHint: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
         textAlign: 'center',
         fontStyle: 'italic',
@@ -533,6 +524,6 @@ const styles = StyleSheet.create({
     retryText: {
         color: '#FFF',
         fontWeight: '600',
-        fontSize: 13,
+        fontSize: 14,
     },
 });

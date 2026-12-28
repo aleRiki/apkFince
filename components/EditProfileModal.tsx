@@ -2,15 +2,9 @@ import { appTheme } from '@/constants/appTheme';
 import { mensajeDe } from '@/services/api';
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import {
-    ActivityIndicator,
-    Modal,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface EditProfileModalProps {
     visible: boolean;
@@ -86,15 +80,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     return (
         <Modal
             visible={visible}
-            animationType="slide"
-            transparent={true}
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.modalContainer}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Editar Perfil</Text>
-                        <TouchableOpacity onPress={onClose} disabled={loading}>
+                        <TouchableOpacity onPress={onClose} disabled={loading} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -188,11 +180,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'transparent',
         justifyContent: 'flex-end',
     },
     modalContainer: {
-        backgroundColor: appTheme.colors.backgroundCard,
+        backgroundColor: appTheme.colors.background,
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,
         paddingTop: 20,
@@ -207,8 +199,8 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     title: {
-        fontSize: 24,
-        fontWeight: '900',
+        fontSize: 22,
+        fontWeight: '700',
         color: appTheme.colors.text,
     },
     form: {
@@ -218,18 +210,18 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     label: {
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: '600',
         color: appTheme.colors.text,
     },
     input: {
-        backgroundColor: appTheme.colors.background,
+        backgroundColor: appTheme.colors.backgroundCard,
         borderRadius: 12,
         padding: 16,
         fontSize: 16,
         color: appTheme.colors.text,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.1)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     buttonContainer: {
         flexDirection: 'row',
@@ -244,7 +236,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     cancelButton: {
-        backgroundColor: 'rgba(148, 163, 184, 0.1)',
+        backgroundColor: appTheme.colors.linea,
     },
     cancelButtonText: {
         fontSize: 16,

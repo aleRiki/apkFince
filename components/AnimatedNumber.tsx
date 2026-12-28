@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Text, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
+import { Text } from '@/components/Texto';
 
 interface AnimatedNumberProps {
   value: number;

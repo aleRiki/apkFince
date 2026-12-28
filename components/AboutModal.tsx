@@ -1,14 +1,9 @@
 import { appTheme } from '@/constants/appTheme';
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import {
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface AboutModalProps {
     visible: boolean;
@@ -56,15 +51,13 @@ export const AboutModal: React.FC<AboutModalProps> = ({
     return (
         <Modal
             visible={visible}
-            animationType="slide"
-            transparent={true}
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.modalContainer}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Acerca de</Text>
-                        <TouchableOpacity onPress={onClose}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -208,7 +201,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'transparent',
         justifyContent: 'flex-end',
     },
     modalContainer: {
@@ -226,8 +219,8 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     title: {
-        fontSize: 24,
-        fontWeight: '900',
+        fontSize: 22,
+        fontWeight: '700',
         color: appTheme.colors.text,
     },
     content: {
@@ -242,7 +235,7 @@ const styles = StyleSheet.create({
         width: 80,
         height: 80,
         borderRadius: 20,
-        backgroundColor: 'rgba(14, 165, 164, 0.1)',
+        backgroundColor: appTheme.colors.suave,
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: 16,
@@ -277,7 +270,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 10,
-        backgroundColor: 'rgba(14, 165, 164, 0.1)',
+        backgroundColor: appTheme.colors.suave,
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 12,
@@ -292,7 +285,7 @@ const styles = StyleSheet.create({
         marginBottom: 4,
     },
     featureDescription: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
         lineHeight: 18,
     },
@@ -314,7 +307,7 @@ const styles = StyleSheet.create({
         color: appTheme.colors.text,
     },
     versionDate: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
         marginTop: 2,
     },
@@ -325,7 +318,7 @@ const styles = StyleSheet.create({
         borderRadius: 8,
     },
     badgeText: {
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: '700',
         color: '#fff',
         letterSpacing: 0.5,
@@ -359,7 +352,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     techLabel: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
         marginBottom: 2,
     },
@@ -372,7 +365,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 24,
         borderTopWidth: 1,
-        borderTopColor: 'rgba(148, 163, 184, 0.1)',
+        borderTopColor: appTheme.colors.linea,
         marginTop: 16,
     },
     copyright: {
@@ -382,7 +375,7 @@ const styles = StyleSheet.create({
         marginBottom: 4,
     },
     copyrightText: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
         marginTop: 2,
     },

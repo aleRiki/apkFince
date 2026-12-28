@@ -13,6 +13,7 @@ import LoginScreen from '@/app/auth/login';
 import RegisterScreen from '@/app/auth/register';
 import AddCardModal from '@/components/AddCardModal';
 import { AddTaskModal } from '@/components/AddTaskModal';
+import { Banda, ProveedorBanda } from '@/components/Banda';
 import CambiarClaveModal from '@/components/CambiarClaveModal';
 import GoalModal from '@/components/GoalModal';
 import { TaskDetailModal } from '@/components/TaskDetailModal';
@@ -23,8 +24,9 @@ let mockAlVolver: () => void;
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   const Tabs = Object.assign(() => <Text>dentro</Text>, { Screen: () => null });
-  return { router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() }, useSegments: () => [], useFocusEffect: (f: () => void) => { mockAlVolver = f; jest.requireActual('react').useEffect(f, [f]); }, Tabs, Redirect: ({ href }: any) => <Text>{`va a ${href}`}</Text> };
+  return { router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), navigate: jest.fn(), canGoBack: () => true }, useSegments: () => [], useFocusEffect: (f: () => void) => { mockAlVolver = f; jest.requireActual('react').useEffect(f, [f]); }, Tabs, Redirect: ({ href }: any) => <Text>{`va a ${href}`}</Text> };
 });
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, Ionicons: () => null, MaterialIcons: () => null, MaterialCommunityIcons: () => null }));
 
 const TOKEN = `x.${Buffer.from(JSON.stringify({ id: 42, name: 'Ana', email: 'a@example.test' })).toString('base64url')}.y`;
@@ -106,7 +108,7 @@ describe('progreso de un presupuesto', () => {
   test('la lista y el análisis enseñan el gasto exacto, no el del porcentaje', async () => {
     datos['/presupuesto'] = [{ ...PRESUPUESTO, usado: '51.35', porcentajeCumplido: 26 }];
     render(<BudgetsScreen />);
-    expect((await screen.findAllByText(/51,35/)).length).toBeGreaterThan(1);
+    expect(await screen.findByText(/51,35.€ gastados/)).toBeTruthy();
     expect(screen.queryByText(/52,00/)).toBeNull();
     render(<AnalyticsScreen />);
     await reposar();
@@ -252,7 +254,7 @@ describe('cuentas y tarjetas', () => {
     render(<BankManagementScreen />);
     await reposar();
     fireEvent.press(screen.getByText('Nueva Cuenta'));
-    fireEvent.changeText(screen.getByPlaceholderText('Nombre de la cuenta'), 'Otra');
+    fireEvent.changeText(screen.getByLabelText('Nombre de la cuenta'), 'Otra');
     fireEvent.changeText(screen.getByTestId('banco-cuenta-saldo'), 'doce');
     fireEvent.press(screen.getAllByText('Banco Uno')[0]);
     await pulsarDosVeces(screen.getByText('Crear Cuenta'));
@@ -371,8 +373,8 @@ describe('Ajustes', () => {
   const abrir = async () => {
     datos['/users/42'] = { id: 42, name: 'Ana', email: 'a@example.test', role: 'user' };
     render(<AuthProvider><LoginScreen /><SettingsScreen /></AuthProvider>);
-    fireEvent.changeText(screen.getByPlaceholderText('Correo electrónico'), 'a@example.test');
-    fireEvent.changeText(screen.getByPlaceholderText('Contraseña'), 'Clave-Buena-1');
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'a@example.test');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'Clave-Buena-1');
     await pulsarDosVeces(screen.getByText('Iniciar Sesión'));
   };
 
@@ -382,7 +384,7 @@ describe('Ajustes', () => {
     fireEvent.changeText(screen.getByLabelText('Contraseña actual'), 'Clave-Buena-1');
     fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), 'Clave-Nueva-2');
     fireEvent.changeText(screen.getByLabelText('Repite la contraseña nueva'), 'Clave-Nueva-2');
-    await pulsarDosVeces(screen.getByRole('button', { name: 'Cambiar contraseña' }));
+    await pulsarDosVeces(screen.getAllByRole('button', { name: 'Cambiar contraseña' }).at(-1));
     expect(envios).toEqual([{ metodo: 'PATCH', ruta: '/users/42', cuerpo: { password: 'Clave-Nueva-2', passwordActual: 'Clave-Buena-1' } }]);
     expect(avisos).toEqual(['Contraseña cambiada']);
   });
@@ -392,7 +394,7 @@ describe('Ajustes', () => {
     fireEvent.press(screen.getByLabelText('Editar perfil'));
     fireEvent.changeText(screen.getByLabelText('Nombre'), 'Ana María');
     expect(screen.queryByLabelText('Contraseña actual')).toBeNull();
-    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'otra@example.test');
+    fireEvent.changeText(screen.getAllByLabelText('Correo electrónico').at(-1)!, 'otra@example.test');
     await pulsarDosVeces(screen.getByText('Guardar'));
     expect(envios).toEqual([]);
     expect(avisos.join()).toMatch(/Escribe tu contraseña actual/);
@@ -452,8 +454,8 @@ describe('acceso', () => {
   // Las dos pantallas a la vez: así se ve qué enseña cada una con la misma sesión.
   const entrar = async () => {
     render(<AuthProvider><TabLayout /><LoginScreen /></AuthProvider>);
-    fireEvent.changeText(screen.getByPlaceholderText('Correo electrónico'), 'a@example.test');
-    fireEvent.changeText(screen.getByPlaceholderText('Contraseña'), 'Clave-Buena-1');
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'a@example.test');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'Clave-Buena-1');
     await pulsarDosVeces(screen.getByText('Iniciar Sesión'));
   };
 
@@ -469,5 +471,55 @@ describe('acceso', () => {
     await act(async () => { await api.get('/api/v1/accounts').catch(() => {}); });
     expect(screen.getByText('va a /auth/login')).toBeTruthy();
     expect(screen.getByRole('alert')).toHaveTextContent(/sesión ha caducado/);
+  });
+});
+
+describe('lo que enseñan las pantallas', () => {
+  test('Inicio no suma monedas distintas y enseña las tarjetas de verdad', async () => {
+    datos['/accounts'] = [{ id: 3, name: 'Diaria', type: 'EUR', balance: '3419.15' }, { id: 4, name: 'Ahorro', type: 'USD', balance: '5200' }];
+    datos['/transaction'] = [{ id: 1, amount: '20.50', transactionType: 'withdraw', description: 'Café', createAt: new Date().toISOString(), card: { account: { name: 'Ahorro', type: 'USD' } } }];
+    render(<ProveedorBanda><Banda seccion="index" /><HomeScreen /></ProveedorBanda>);
+    await reposar();
+    for (const t of ['Tienes en euros', '3.419,15\u00a0€', 'y 5.200,00\u00a0US$', 'Termina en 1234', 'VISA', 'Café', '−20,50\u00a0US$', '150,00\u00a0€']) expect(screen.getByText(t)).toBeTruthy();
+    expect(screen.queryByText(/8\.619,15|12\/28/)).toBeNull();
+  });
+
+  test('el análisis mira cada moneda aparte', async () => {
+    const hoy = new Date().toISOString();
+    const mov = (id: number, amount: string, transactionType: string, category: string, type: string) => ({ id, amount, transactionType, category, createAt: hoy, card: { account: { name: 'C', type } } });
+    datos['/transaction'] = [mov(1, '100', 'deposit', 'salary', 'EUR'), mov(2, '30', 'withdraw', 'rent', 'EUR'), mov(3, '7', 'withdraw', 'shopping', 'USD')];
+    render(<ProveedorBanda><Banda seccion="analytics" /><AnalyticsScreen /></ProveedorBanda>);
+    await reposar();
+    expect(screen.getByText('70,00\u00a0€')).toBeTruthy();
+    expect(screen.getByText('Alquiler')).toBeTruthy();
+    expect(screen.queryByText('Compras')).toBeNull();
+    fireEvent.press(screen.getByText('USD'));
+    expect(screen.getByText(/^Gastado de más en/)).toBeTruthy();
+    expect(screen.getByText('Compras')).toBeTruthy();
+  });
+
+  test('borrar una tarjeta se pregunta antes', async () => {
+    render(<AccountsScreen />);
+    await reposar();
+    fireEvent.press(screen.getByText('Tarjetas'));
+    fireEvent.press(screen.getByLabelText('Eliminar la tarjeta que termina en 1234'));
+    await reposar();
+    expect(envios).toEqual([]);
+    const [, , botones] = (Alert.alert as jest.Mock).mock.calls.at(-1);
+    await act(async () => { botones.find((b: any) => b.text === 'Eliminar').onPress(); });
+    await reposar();
+    expect(envios).toMatchObject([{ metodo: 'DELETE', ruta: '/card/7' }]);
+  });
+
+  test('desde Ajustes se sale de la sesión', async () => {
+    datos['/users/42'] = { id: 42, name: 'Ana', email: 'a@example.test', role: 'user' };
+    render(<AuthProvider><TabLayout /><LoginScreen /><SettingsScreen /></AuthProvider>);
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'a@example.test');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'Clave-Buena-1');
+    await pulsarDosVeces(screen.getByText('Iniciar Sesión'));
+    expect(screen.getByText('dentro')).toBeTruthy();
+    fireEvent.press(screen.getByText('Cerrar sesión'));
+    await reposar();
+    expect(screen.getByText('va a /auth/login')).toBeTruthy();
   });
 });

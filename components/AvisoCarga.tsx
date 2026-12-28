@@ -1,6 +1,7 @@
 import { appTheme } from '@/constants/appTheme';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '@/components/Texto';
 
 /** Por qué falta algo en pantalla. Sin él, una lista vacía parece que no tiene nada. */
 export function AvisoCarga({ motivo, onReintentar }: { motivo: string | null; onReintentar?: () => void }) {

@@ -7,16 +7,9 @@ import { AvisoCarga } from '@/components/AvisoCarga';
 import { usadoDe } from '@/lib/presupuesto';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import {
-    ActivityIndicator,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface User {
     id: number;
@@ -195,15 +188,13 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
     return (
         <Modal
             visible={visible}
-            transparent
-            animationType="fade"
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.content}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Nueva Meta</Text>
-                        <TouchableOpacity onPress={onClose}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -425,7 +416,7 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
                                     <View style={styles.inputGroup}>
                                         <Text style={styles.label}>O cuenta destino (opcional)</Text>
                                         <TouchableOpacity
-                                            style={[styles.dropdownButton, { borderColor: selectedAccountId ? appTheme.colors.primary : 'rgba(148, 163, 184, 0.2)' }]}
+                                            style={[styles.dropdownButton, { borderColor: selectedAccountId ? appTheme.colors.primary : appTheme.colors.linea }]}
                                             onPress={() => {
                                                 const accts = accounts;
                                                 if (accts.length === 0) {
@@ -543,13 +534,13 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'center',
-        padding: 20,
+        backgroundColor: 'transparent',
+        justifyContent: 'flex-end',
     },
     content: {
         backgroundColor: appTheme.colors.background,
-        borderRadius: 24,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
         padding: 24,
         maxHeight: '90%',
     },
@@ -560,7 +551,7 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     title: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: appTheme.colors.text,
     },
@@ -572,8 +563,8 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     label: {
-        fontSize: 14,
-        color: appTheme.colors.textSecondary,
+        fontSize: 15,
+        color: appTheme.colors.text,
         fontWeight: '600',
     },
     input: {
@@ -582,8 +573,8 @@ const styles = StyleSheet.create({
         padding: 16,
         color: appTheme.colors.text,
         fontSize: 16,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     textArea: {
         minHeight: 80,
@@ -602,8 +593,8 @@ const styles = StyleSheet.create({
         padding: 14,
         borderRadius: 12,
         backgroundColor: appTheme.colors.backgroundCard,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     typeOptionActive: {
         backgroundColor: appTheme.colors.primary,
@@ -629,8 +620,8 @@ const styles = StyleSheet.create({
         backgroundColor: appTheme.colors.backgroundCard,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     selectedIconOption: {
         backgroundColor: appTheme.colors.primary,
@@ -646,8 +637,8 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         padding: 16,
         gap: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     selectedOption: {
         backgroundColor: appTheme.colors.primary,
@@ -663,7 +654,7 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     optionSubtext: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
         marginTop: 2,
     },
@@ -673,7 +664,7 @@ const styles = StyleSheet.create({
     submitButton: {
         backgroundColor: appTheme.colors.primary,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
         alignItems: 'center',
     },
     submitButtonText: {
@@ -688,8 +679,8 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         padding: 16,
         gap: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     dropdownButtonText: {
         flex: 1,
@@ -700,8 +691,8 @@ const styles = StyleSheet.create({
         marginTop: 8,
         backgroundColor: appTheme.colors.backgroundCard,
         borderRadius: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         overflow: 'hidden',
     },
     dropdownItem: {
@@ -710,7 +701,7 @@ const styles = StyleSheet.create({
         padding: 16,
         gap: 12,
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(148, 163, 184, 0.05)',
+        borderBottomColor: appTheme.colors.linea,
     },
     selectedDropdownItem: {
         backgroundColor: appTheme.colors.primary,
@@ -721,8 +712,8 @@ const styles = StyleSheet.create({
         backgroundColor: appTheme.colors.backgroundCard,
         borderRadius: 12,
         paddingHorizontal: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         marginBottom: 8,
     },
     searchIcon: {
@@ -735,7 +726,7 @@ const styles = StyleSheet.create({
         fontSize: 16,
     },
     infoText: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
         textAlign: 'center',
         marginTop: 8,
@@ -744,12 +735,12 @@ const styles = StyleSheet.create({
     userCard: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(148, 163, 184, 0.05)',
+        backgroundColor: appTheme.colors.linea,
         borderRadius: 16,
         padding: 12,
         gap: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.1)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         marginBottom: 8,
     },
     selectedUserCard: {
@@ -763,8 +754,8 @@ const styles = StyleSheet.create({
         backgroundColor: appTheme.colors.backgroundCard,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.1)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     selectedAvatar: {
         backgroundColor: 'rgba(255, 255, 255, 0.2)',
@@ -787,7 +778,7 @@ const styles = StyleSheet.create({
         color: '#FFF',
     },
     userEmail: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
     },
     selectedUserEmail: {

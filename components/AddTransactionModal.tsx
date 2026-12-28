@@ -4,16 +4,9 @@ import { useEnvio } from '@/hooks/useEnvio';
 import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import {
-    ActivityIndicator,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface AddTransactionModalProps {
     visible: boolean;
@@ -64,12 +57,12 @@ export default function AddTransactionModal({ visible, onClose, onSubmit }: AddT
     };
 
     return (
-        <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
+        <Modal visible={visible} onRequestClose={handleClose}>
             <View style={styles.overlay}>
                 <View style={styles.container}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Nueva Transacción</Text>
-                        <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
+                        <TouchableOpacity onPress={handleClose} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -165,31 +158,31 @@ export default function AddTransactionModal({ visible, onClose, onSubmit }: AddT
 }
 
 const styles = StyleSheet.create({
-    overlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.5)', justifyContent: 'flex-end' },
+    overlay: { flex: 1, backgroundColor: 'transparent', justifyContent: 'flex-end' },
     container: { backgroundColor: appTheme.colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '85%' },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: 'rgba(148, 163, 184, 0.2)' },
-    title: { fontSize: 20, fontWeight: '700', color: appTheme.colors.text },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: appTheme.colors.linea },
+    title: { fontSize: 22, fontWeight: '700', color: appTheme.colors.text },
     closeButton: { padding: 4 },
     content: { padding: 20 },
     inputGroup: { marginBottom: 20 },
-    label: { fontSize: 14, fontWeight: '600', color: appTheme.colors.text, marginBottom: 8 },
+    label: { fontSize: 15, fontWeight: '600', color: appTheme.colors.text, marginBottom: 8 },
     typeButtons: { flexDirection: 'row', gap: 12 },
     typeButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, borderRadius: 12, backgroundColor: appTheme.colors.backgroundCard, borderWidth: 2, borderColor: 'transparent' },
     typeButtonActive: { backgroundColor: appTheme.colors.primary, borderColor: appTheme.colors.primary },
     typeButtonText: { fontSize: 14, fontWeight: '600', color: appTheme.colors.text },
     typeButtonTextActive: { color: '#FFF' },
-    input: { backgroundColor: appTheme.colors.backgroundCard, borderRadius: 12, padding: 16, fontSize: 16, color: appTheme.colors.text, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)' },
-    picker: { backgroundColor: appTheme.colors.backgroundCard, borderRadius: 12, padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)' },
+    input: { backgroundColor: appTheme.colors.backgroundCard, borderRadius: 12, padding: 16, fontSize: 16, color: appTheme.colors.text, borderWidth: 1.5, borderColor: appTheme.colors.borde },
+    picker: { backgroundColor: appTheme.colors.backgroundCard, borderRadius: 12, padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1.5, borderColor: appTheme.colors.borde },
     pickerTextPlaceholder: { fontSize: 16, color: appTheme.colors.textSecondary },
     pickerTextSelected: { fontSize: 16, color: appTheme.colors.text },
-    cardList: { marginTop: 8, backgroundColor: appTheme.colors.backgroundCard, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.2)', maxHeight: 200 },
-    cardItem: { padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: 'rgba(148, 163, 184, 0.1)' },
+    cardList: { marginTop: 8, backgroundColor: appTheme.colors.backgroundCard, borderRadius: 12, borderWidth: 1.5, borderColor: appTheme.colors.borde, maxHeight: 200 },
+    cardItem: { padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: appTheme.colors.linea },
     cardNumber: { fontSize: 16, fontWeight: '600', color: appTheme.colors.text },
-    cardAccount: { fontSize: 13, color: appTheme.colors.textSecondary, marginTop: 2 },
-    footer: { flexDirection: 'row', padding: 20, gap: 12, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.2)' },
-    cancelButton: { flex: 1, padding: 16, borderRadius: 12, backgroundColor: appTheme.colors.backgroundCard, alignItems: 'center' },
+    cardAccount: { fontSize: 14, color: appTheme.colors.textSecondary, marginTop: 2 },
+    footer: { flexDirection: 'row', padding: 20, gap: 12, borderTopWidth: 1, borderTopColor: appTheme.colors.linea },
+    cancelButton: { flex: 1, padding: 16, borderRadius: 14, backgroundColor: appTheme.colors.backgroundCard, alignItems: 'center' },
     cancelButtonText: { fontSize: 16, fontWeight: '600', color: appTheme.colors.text },
-    submitButton: { flex: 1, padding: 16, borderRadius: 12, backgroundColor: appTheme.colors.primary, alignItems: 'center' },
+    submitButton: { flex: 1, padding: 16, borderRadius: 14, backgroundColor: appTheme.colors.primary, alignItems: 'center' },
     submitButtonDisabled: { opacity: 0.5 },
     submitButtonText: { fontSize: 16, fontWeight: '600', color: '#FFF' },
 });

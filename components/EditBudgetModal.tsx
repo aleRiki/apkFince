@@ -2,14 +2,9 @@ import { appTheme } from '@/constants/appTheme';
 import { leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import {
-    Modal,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface EditBudgetModalProps {
     visible: boolean;
@@ -43,15 +38,13 @@ export default function EditBudgetModal({ visible, onClose, onSubmit, currentBud
     return (
         <Modal
             visible={visible}
-            transparent
-            animationType="fade"
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.content}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Editar Presupuesto</Text>
-                        <TouchableOpacity onPress={onClose}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -88,13 +81,13 @@ export default function EditBudgetModal({ visible, onClose, onSubmit, currentBud
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'center',
-        padding: 20,
+        backgroundColor: 'transparent',
+        justifyContent: 'flex-end',
     },
     content: {
         backgroundColor: appTheme.colors.background,
-        borderRadius: 24,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
         padding: 24,
     },
     header: {
@@ -104,7 +97,7 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     title: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: appTheme.colors.text,
     },
@@ -122,8 +115,8 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     label: {
-        fontSize: 14,
-        color: appTheme.colors.textSecondary,
+        fontSize: 15,
+        color: appTheme.colors.text,
         fontWeight: '600',
     },
     input: {
@@ -133,14 +126,14 @@ const styles = StyleSheet.create({
         color: appTheme.colors.text,
         fontSize: 24,
         fontWeight: '700',
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         textAlign: 'center',
     },
     submitButton: {
         backgroundColor: appTheme.colors.primary,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
         alignItems: 'center',
     },
     submitButtonText: {

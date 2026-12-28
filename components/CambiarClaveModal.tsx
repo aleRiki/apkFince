@@ -3,7 +3,9 @@ import { useEnvio } from '@/hooks/useEnvio';
 import { problemaClave, REGLAS_CLAVE } from '@/lib/clave';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface CambiarClaveModalProps {
     visible: boolean;
@@ -45,12 +47,12 @@ export default function CambiarClaveModal({ visible, onClose, onCambiar }: Cambi
     };
 
     return (
-        <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+        <Modal visible={visible} onRequestClose={onClose}>
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.overlay}>
                 <View style={styles.content}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Cambiar contraseña</Text>
-                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" style={styles.cerrar}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" style={styles.cerrar} hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -89,16 +91,16 @@ export default function CambiarClaveModal({ visible, onClose, onCambiar }: Cambi
 }
 
 const styles = StyleSheet.create({
-    overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+    overlay: { flex: 1, backgroundColor: 'transparent', justifyContent: 'flex-end' },
     content: { backgroundColor: appTheme.colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, maxHeight: '90%' },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-    title: { fontSize: 20, fontWeight: '700', color: appTheme.colors.text },
+    title: { fontSize: 22, fontWeight: '700', color: appTheme.colors.text },
     cerrar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     campo: { marginBottom: 16 },
-    label: { fontSize: 14, fontWeight: '600', color: appTheme.colors.text, marginBottom: 8 },
-    input: { backgroundColor: appTheme.colors.backgroundCard, borderRadius: 12, padding: 14, fontSize: 16, color: appTheme.colors.text },
-    reglas: { fontSize: 13, color: appTheme.colors.textSecondary, marginBottom: 16 },
+    label: { fontSize: 15, fontWeight: '600', color: appTheme.colors.text, marginBottom: 8 },
+    input: { backgroundColor: appTheme.colors.backgroundCard, borderRadius: 12, padding: 14, fontSize: 16, color: appTheme.colors.text, borderWidth: 1.5, borderColor: appTheme.colors.borde },
+    reglas: { fontSize: 14, color: appTheme.colors.textSecondary, marginBottom: 16 },
     error: { fontSize: 14, color: appTheme.colors.error, marginBottom: 16 },
-    boton: { backgroundColor: appTheme.colors.primary, borderRadius: 12, padding: 16, alignItems: 'center' },
+    boton: { backgroundColor: appTheme.colors.primary, borderRadius: 14, padding: 16, alignItems: 'center' },
     botonTexto: { color: '#FFF', fontSize: 16, fontWeight: '700' },
 });

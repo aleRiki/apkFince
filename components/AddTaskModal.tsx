@@ -5,16 +5,9 @@ import { AvisoCarga } from '@/components/AvisoCarga';
 import { usadoDe } from '@/lib/presupuesto';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import {
-    ActivityIndicator,
-    FlatList,
-    Modal,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
-} from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface User {
     id: number;
@@ -178,15 +171,13 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     return (
         <Modal
             visible={visible}
-            animationType="slide"
-            transparent={true}
             onRequestClose={handleClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.modalContainer}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Nueva Tarea</Text>
-                        <TouchableOpacity onPress={handleClose}>
+                        <TouchableOpacity onPress={handleClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -367,7 +358,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'transparent',
         justifyContent: 'flex-end',
     },
     modalContainer: {
@@ -386,8 +377,8 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     title: {
-        fontSize: 24,
-        fontWeight: '900',
+        fontSize: 22,
+        fontWeight: '700',
         color: appTheme.colors.text,
     },
     content: {
@@ -398,7 +389,7 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     label: {
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: '600',
         color: appTheme.colors.text,
     },
@@ -408,8 +399,8 @@ const styles = StyleSheet.create({
         padding: 16,
         fontSize: 16,
         color: appTheme.colors.text,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.1)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     dropdownButton: {
         flexDirection: 'row',
@@ -418,8 +409,8 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         padding: 16,
         gap: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     dropdownButtonText: {
         flex: 1,
@@ -430,8 +421,8 @@ const styles = StyleSheet.create({
         marginTop: 8,
         backgroundColor: appTheme.colors.backgroundCard,
         borderRadius: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         overflow: 'hidden',
     },
     dropdownItem: {
@@ -440,7 +431,7 @@ const styles = StyleSheet.create({
         padding: 16,
         gap: 12,
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(148, 163, 184, 0.05)',
+        borderBottomColor: appTheme.colors.linea,
     },
     selectedDropdownItem: {
         backgroundColor: appTheme.colors.primary,
@@ -455,7 +446,7 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     optionSubtext: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
         marginTop: 2,
     },
@@ -467,8 +458,8 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         borderRadius: 12,
         backgroundColor: appTheme.colors.backgroundCard,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.1)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     typeButtonActive: {
         backgroundColor: appTheme.colors.primary,
@@ -496,7 +487,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     cancelButton: {
-        backgroundColor: 'rgba(148, 163, 184, 0.1)',
+        backgroundColor: appTheme.colors.linea,
     },
     cancelButtonText: {
         fontSize: 16,
@@ -521,8 +512,8 @@ const styles = StyleSheet.create({
         backgroundColor: appTheme.colors.backgroundCard,
         borderRadius: 12,
         padding: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.1)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     userItem: {
         flexDirection: 'row',
@@ -544,7 +535,7 @@ const styles = StyleSheet.create({
         color: appTheme.colors.text,
     },
     userEmail: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
     },
     userTextActive: {

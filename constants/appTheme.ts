@@ -1,81 +1,36 @@
-// App-specific theme for financial management
+import { formatear } from '@/lib/moneda';
+
+/** Colores de las banderas de Cuba y Uruguay: los mismos que la web (`web/app/globals.css`). */
 export const appTheme = {
   colors: {
-    primary: '#0EA5A4',
-    primaryDark: '#0D8F8E',
-    accent: '#10B981',
-    accentDark: '#059669',
-    background: '#0F172A',
-    backgroundCard: '#1E293B',
-    backgroundLight: '#F8FAFC',
-    text: '#FFFFFF',
-    textSecondary: '#94A3B8',
-    textDark: '#0F172A',
-    success: '#10B981',
-    warning: '#F59E0B',
-    error: '#EF4444',
-    info: '#3B82F6',
+    primary: '#002A8F',
+    accent: '#002A8F',
+    background: '#EEF2FA',
+    backgroundCard: '#FFFFFF',
+    text: '#0B1F4D',
+    textSecondary: '#55607A',
+    success: '#006C10',
+    warning: '#8A5A00',
+    error: '#C8102E',
+    info: '#006AA6',
+    ingreso: '#006BB0',
+    gasto: '#C8102E',
+    barraIngreso: '#1A8FDC',
+    barra: '#1A4FC4',
+    carril: '#E3E8F2',
+    linea: '#DFE4EE',
+    borde: '#8B95AB',
+    sol: '#FCD116',
+    suave: '#E6ECF8',
+    suaveError: '#FBE9EC',
+    velo: 'rgba(11, 31, 77, 0.55)',
   },
-  
-  categoryColors: {
-    comida: '#F59E0B',
-    transporte: '#3B82F6',
-    ocio: '#EC4899',
-    hogar: '#8B5CF6',
-    otros: '#64748B',
-    salario: '#10B981',
-    supermercado: '#EF4444',
-    restaurante: '#F97316',
-    other_expense: '#EF4444',
-    other_income: '#10B981',
-    food_groceries: '#EF4444',
-    rent: '#8B5CF6',
-    entertainment: '#EC4899',
-    transportation: '#3B82F6',
-    utilities_electricity: '#F59E0B',
-    utilities_phone: '#6366F1',
-    utilities_internet: '#6366F1',
-    debt_payment: '#DC2626',
-    health_care: '#06B6D4',
-    shopping: '#F97316',
-  },
-  
+
+  /** Color de cada tarjeta según la moneda de su cuenta. */
+  tarjetas: { USD: '#002A8F', EUR: '#0072B1', CUP: '#C8102E', OTRA: '#0B1F4D' } as Record<string, string>,
+
   spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 },
   borderRadius: { sm: 8, md: 12, lg: 16, xl: 20, full: 9999 },
-  
-  shadows: {
-    sm: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.05,
-      shadowRadius: 2,
-      elevation: 1,
-    },
-    md: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
-      elevation: 3,
-    },
-  }
 };
 
-export const formatCurrency = (amount: number, currency: string = 'EUR'): string => {
-  return new Intl.NumberFormat('es-ES', {
-    style: 'currency',
-    currency: currency,
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
-
-export const formatDate = (date: Date): string => {
-  return new Intl.DateTimeFormat('es-ES', {
-    day: '2-digit',
-    month: 'short',
-  }).format(date);
-};
-
-export const getPercentage = (value: number, total: number): number => {
-  return total === 0 ? 0 : Math.round((value / total) * 100);
-};
+export const formatCurrency = formatear;

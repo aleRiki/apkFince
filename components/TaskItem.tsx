@@ -1,14 +1,8 @@
 import { appTheme, formatCurrency } from '@/constants/appTheme';
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import {
-    Alert,
-    Share,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { Alert, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '@/components/Texto';
 
 export interface Task {
     id: string;
@@ -29,230 +23,66 @@ export interface Task {
 interface TaskItemProps {
     task: Task;
     onToggleComplete: (id: string) => void;
-    onShare: (task: Task) => void;
     onPress?: (id: string) => void;
+    primera?: boolean;
 }
 
-const TYPE_CONFIG: Record<string, { label: string; icon: string; color: string }> = {
-    'compras': { label: 'Compras', icon: 'shopping-cart', color: '#10B981' },
-    'pagos de servicios': { label: 'Pagos/Servicios', icon: 'file-text', color: '#F59E0B' },
-    'personal': { label: 'Personal', icon: 'user', color: '#8B5CF6' },
-    'hogar': { label: 'Hogar', icon: 'home', color: '#3B82F6' },
-};
+const TIPOS: Record<string, string> = { 'compras': 'Compras', 'pagos de servicios': 'Pagos y servicios', 'personal': 'Personal', 'hogar': 'Hogar' };
 
-export const TaskItem: React.FC<TaskItemProps> = ({
-    task,
-    onToggleComplete,
-    onShare,
-    onPress,
-}) => {
-    const typeConfig = TYPE_CONFIG[task.type?.toLowerCase()] || { label: task.type || 'Otro', icon: 'more-horizontal', color: '#6B7280' };
+export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggleComplete, onPress, primera }) => {
+    const tipo = TIPOS[task.type?.toLowerCase()] ?? task.type ?? 'Otro';
+    const personas = task.users?.length ?? 0;
+    const nota = [tipo, task.presupuesto?.name, personas > 1 ? `${personas} personas` : null].filter(Boolean).join(', ');
 
-    const handleShare = async () => {
+    const compartir = async () => {
         try {
-            const result = await Share.share({
-                message: `📋 Tarea: ${task.title}\n📁 Tipo: ${typeConfig.label}\n💰 Presupuesto: ${task.presupuesto?.name || 'N/A'}\n${task.isCompleted ? '✅ Completada' : '⏳ Pendiente'}`,
-                title: 'Compartir Tarea',
+            await Share.share({
+                title: 'Compartir tarea',
+                message: `Tarea: ${task.title}\nTipo: ${tipo}\nPresupuesto: ${task.presupuesto?.name ?? 'ninguno'}\n${task.isCompleted ? 'Terminada' : 'Por hacer'}`,
             });
-
-            if (result.action === Share.sharedAction) {
-                onShare(task);
-            }
-        } catch (error) {
+        } catch {
             Alert.alert('Error', 'No se pudo compartir la tarea');
         }
     };
 
     return (
-        <TouchableOpacity
-            style={[styles.container, task.isCompleted && styles.containerCompleted]}
-            onPress={() => onPress?.(task.id)}
-            activeOpacity={0.7}
-        >
+        <View style={[styles.fila, !primera && styles.separada]}>
             <TouchableOpacity
-                style={styles.checkbox}
-                onPress={(e) => {
-                    e.stopPropagation();
-                    if (!task.isCompleted) {
-                        onToggleComplete(task.id);
-                    }
-                }}
-                activeOpacity={0.7}
+                style={styles.boton}
+                disabled={task.isCompleted}
+                onPress={() => onToggleComplete(task.id)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: task.isCompleted }}
+                accessibilityLabel={`Terminar ${task.title}`}
             >
-                <View style={[
-                    styles.checkboxInner,
-                    task.isCompleted && styles.checkboxChecked
-                ]}>
-                    {task.isCompleted && (
-                        <Feather name="check" size={16} color="#FFF" />
-                    )}
+                <View style={[styles.marca, task.isCompleted && styles.hecha]}>
+                    {task.isCompleted && <Feather name="check" size={16} color="#FFFFFF" />}
                 </View>
             </TouchableOpacity>
-
-            <View style={styles.content}>
-                <View style={styles.header}>
-                    <Text style={[
-                        styles.title,
-                        task.isCompleted && styles.titleCompleted
-                    ]} numberOfLines={2}>
-                        {task.title}
-                    </Text>
-                </View>
-
-                <View style={styles.footer}>
-                    <View style={[styles.typeBadge, { backgroundColor: `${typeConfig.color}20` }]}>
-                        <Feather name={typeConfig.icon as any} size={12} color={typeConfig.color} />
-                        <Text style={[styles.typeText, { color: typeConfig.color }]}>
-                            {typeConfig.label}
-                        </Text>
-                    </View>
-
-                    {task.presupuesto && (
-                        <View style={styles.budgetBadge}>
-                            <Feather name="briefcase" size={12} color={appTheme.colors.primary} />
-                            <Text style={styles.budgetText}>{task.presupuesto.name}</Text>
-                        </View>
-                    )}
-
-                    {task.isCompleted && task.spentAmount > 0 && (
-                        <View style={styles.spentBadge}>
-                            <Text style={styles.spentText}>{formatCurrency(task.spentAmount)}</Text>
-                        </View>
-                    )}
-
-                    {task.users && task.users.length > 1 && (
-                        <View style={styles.collaboratorBadge}>
-                            <Feather name="users" size={12} color={appTheme.colors.primary} />
-                            <Text style={styles.collaboratorCount}>{task.users.length}</Text>
-                        </View>
-                    )}
-                </View>
-            </View>
-
-            {!task.isCompleted && (
-                <TouchableOpacity
-                    style={styles.shareButton}
-                    onPress={(e) => {
-                        e.stopPropagation();
-                        handleShare();
-                    }}
-                    activeOpacity={0.7}
-                >
-                    <Feather name="share-2" size={18} color={appTheme.colors.primary} />
-                </TouchableOpacity>
-            )}
-        </TouchableOpacity>
+            <TouchableOpacity style={styles.centro} onPress={() => onPress?.(task.id)} accessibilityRole="button">
+                <Text style={[styles.titulo, task.isCompleted && styles.tituloHecho]}>{task.title}</Text>
+                <Text style={styles.nota}>{nota}</Text>
+            </TouchableOpacity>
+            {task.isCompleted
+                ? (task.spentAmount > 0 ? <Text style={styles.importe}>{formatCurrency(Number(task.spentAmount))}</Text> : null)
+                : (
+                    <TouchableOpacity style={styles.boton} onPress={compartir} accessibilityRole="button" accessibilityLabel={`Compartir ${task.title}`}>
+                        <Feather name="share-2" size={20} color={appTheme.colors.primary} />
+                    </TouchableOpacity>
+                )}
+        </View>
     );
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: appTheme.colors.backgroundCard,
-        borderRadius: 16,
-        padding: 16,
-        marginBottom: 12,
-        gap: 12,
-    },
-    containerCompleted: {
-        opacity: 0.7,
-    },
-    checkbox: {
-        padding: 4,
-    },
-    checkboxInner: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: appTheme.colors.textSecondary,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    checkboxChecked: {
-        backgroundColor: appTheme.colors.success,
-        borderColor: appTheme.colors.success,
-    },
-    content: {
-        flex: 1,
-        gap: 8,
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-    title: {
-        fontSize: 16,
-        fontWeight: '600',
-        color: appTheme.colors.text,
-        flex: 1,
-    },
-    titleCompleted: {
-        textDecorationLine: 'line-through',
-        color: appTheme.colors.textSecondary,
-    },
-    footer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        flexWrap: 'wrap',
-    },
-    typeBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 8,
-    },
-    typeText: {
-        fontSize: 12,
-        fontWeight: '600',
-    },
-    budgetBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-        backgroundColor: 'rgba(14, 165, 164, 0.1)',
-    },
-    budgetText: {
-        fontSize: 11,
-        fontWeight: '600',
-        color: appTheme.colors.primary,
-    },
-    spentBadge: {
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-        backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    },
-    spentText: {
-        fontSize: 11,
-        fontWeight: '700',
-        color: appTheme.colors.error,
-    },
-    shareButton: {
-        padding: 8,
-        borderRadius: 8,
-        backgroundColor: 'rgba(14, 165, 164, 0.1)',
-    },
-    collaboratorBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-        backgroundColor: 'rgba(14, 165, 164, 0.1)',
-    },
-    collaboratorCount: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: appTheme.colors.primary,
-    },
+    fila: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingHorizontal: 8, paddingVertical: 8, gap: 4 },
+    separada: { borderTopWidth: 1, borderTopColor: appTheme.colors.linea },
+    boton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    marca: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: appTheme.colors.borde, alignItems: 'center', justifyContent: 'center' },
+    hecha: { backgroundColor: appTheme.colors.success, borderColor: appTheme.colors.success },
+    centro: { flex: 1, minHeight: 44, justifyContent: 'center' },
+    titulo: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: appTheme.colors.text },
+    tituloHecho: { textDecorationLine: 'line-through', color: appTheme.colors.textSecondary },
+    nota: { fontSize: 14, lineHeight: 20, color: appTheme.colors.textSecondary },
+    importe: { fontSize: 16, fontWeight: '700', color: appTheme.colors.text, paddingRight: 8 },
 });

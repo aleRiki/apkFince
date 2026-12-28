@@ -10,14 +10,14 @@ export interface TasaCambio {
 }
 
 const CURRENCY_INFO: Record<string, { name: string; symbol: string; flag: string }> = {
-  USD: { name: 'US Dollar', symbol: '$', flag: '🇺🇸' },
+  USD: { name: 'Dólar estadounidense', symbol: '$', flag: '🇺🇸' },
   EUR: { name: 'Euro', symbol: '€', flag: '🇪🇺' },
-  CUP: { name: 'Peso Cubano', symbol: '₱', flag: '🇨🇺' },
-  MXN: { name: 'Peso Mexicano', symbol: '$', flag: '🇲🇽' },
-  BRL: { name: 'Real Brasileño', symbol: 'R$', flag: '🇧🇷' },
-  COP: { name: 'Peso Colombiano', symbol: '$', flag: '🇨🇴' },
-  ARS: { name: 'Peso Argentino', symbol: '$', flag: '🇦🇷' },
-  CLP: { name: 'Peso Chileno', symbol: '$', flag: '🇨🇱' },
+  CUP: { name: 'Peso cubano', symbol: '₱', flag: '🇨🇺' },
+  MXN: { name: 'Peso mexicano', symbol: '$', flag: '🇲🇽' },
+  BRL: { name: 'Real brasileño', symbol: 'R$', flag: '🇧🇷' },
+  COP: { name: 'Peso colombiano', symbol: '$', flag: '🇨🇴' },
+  ARS: { name: 'Peso argentino', symbol: '$', flag: '🇦🇷' },
+  CLP: { name: 'Peso chileno', symbol: '$', flag: '🇨🇱' },
 };
 
 export const useTasasCambio = () => {
@@ -45,7 +45,7 @@ export const useTasasCambio = () => {
       setRates(enriched);
       setError(null);
     } catch (err) {
-      setError('Error al obtener tasas de cambio');
+      setError('No se pudieron cargar las tasas de cambio.');
     } finally {
       setLoading(false);
     }

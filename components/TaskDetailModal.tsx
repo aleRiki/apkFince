@@ -4,17 +4,9 @@ import { useEnvio } from '@/hooks/useEnvio';
 import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import {
-    ActivityIndicator,
-    Alert,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface TaskUser {
     id: number;
@@ -48,10 +40,10 @@ interface TaskDetailModalProps {
 }
 
 const TYPE_CONFIG: Record<string, { label: string; icon: string; color: string }> = {
-    'compras': { label: 'Compras', icon: 'shopping-cart', color: '#10B981' },
-    'pagos de servicios': { label: 'Pagos/Servicios', icon: 'file-text', color: '#F59E0B' },
-    'personal': { label: 'Personal', icon: 'user', color: '#8B5CF6' },
-    'hogar': { label: 'Hogar', icon: 'home', color: '#3B82F6' },
+    'compras': { label: 'Compras', icon: 'shopping-cart', color: appTheme.colors.success },
+    'pagos de servicios': { label: 'Pagos/Servicios', icon: 'file-text', color: appTheme.colors.warning },
+    'personal': { label: 'Personal', icon: 'user', color: appTheme.colors.info },
+    'hogar': { label: 'Hogar', icon: 'home', color: appTheme.colors.primary },
 };
 
 export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
@@ -128,20 +120,18 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
         onClose();
     };
 
-    const typeConfig = task ? (TYPE_CONFIG[task.type?.toLowerCase()] || { label: task.type || 'Otro', icon: 'more-horizontal', color: '#6B7280' }) : { label: 'Otro', icon: 'more-horizontal', color: '#6B7280' };
+    const typeConfig = task ? (TYPE_CONFIG[task.type?.toLowerCase()] || { label: task.type || 'Otro', icon: 'more-horizontal', color: appTheme.colors.textSecondary }) : { label: 'Otro', icon: 'more-horizontal', color: appTheme.colors.textSecondary };
 
     return (
         <Modal
             visible={visible}
-            animationType="slide"
-            transparent={true}
             onRequestClose={handleClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.modalContainer}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Detalle de Tarea</Text>
-                        <TouchableOpacity onPress={handleClose}>
+                        <TouchableOpacity onPress={handleClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -293,7 +283,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'transparent',
         justifyContent: 'flex-end',
     },
     modalContainer: {
@@ -312,8 +302,8 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     title: {
-        fontSize: 24,
-        fontWeight: '900',
+        fontSize: 22,
+        fontWeight: '700',
         color: appTheme.colors.text,
     },
     loadingContainer: {
@@ -429,17 +419,17 @@ const styles = StyleSheet.create({
         marginBottom: 2,
     },
     userEmail: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
     },
     roleBadge: {
         paddingHorizontal: 10,
         paddingVertical: 4,
         borderRadius: 8,
-        backgroundColor: 'rgba(148, 163, 184, 0.1)',
+        backgroundColor: appTheme.colors.linea,
     },
     roleText: {
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '600',
         color: appTheme.colors.textSecondary,
         textTransform: 'capitalize',
@@ -467,8 +457,8 @@ const styles = StyleSheet.create({
         fontSize: 20,
         fontWeight: '700',
         color: appTheme.colors.text,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         textAlign: 'center',
     },
     completeButton: {
@@ -476,9 +466,9 @@ const styles = StyleSheet.create({
         gap: 8,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: appTheme.colors.success,
+        backgroundColor: appTheme.colors.primary,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
     },
     completeButtonText: {
         fontSize: 16,
@@ -492,7 +482,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         backgroundColor: appTheme.colors.error,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
     },
     deleteButtonText: {
         fontSize: 16,

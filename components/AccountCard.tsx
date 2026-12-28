@@ -2,7 +2,8 @@ import { formatCurrency } from '@/constants/appTheme';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '@/components/Texto';
 
 interface AccountCardProps {
   name: string;

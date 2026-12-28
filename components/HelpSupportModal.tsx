@@ -1,14 +1,9 @@
 import { appTheme } from '@/constants/appTheme';
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import {
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface HelpSupportModalProps {
     visible: boolean;
@@ -46,15 +41,13 @@ export const HelpSupportModal: React.FC<HelpSupportModalProps> = ({
     return (
         <Modal
             visible={visible}
-            animationType="slide"
-            transparent={true}
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.modalContainer}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Ayuda y Soporte</Text>
-                        <TouchableOpacity onPress={onClose}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -142,7 +135,7 @@ export const HelpSupportModal: React.FC<HelpSupportModalProps> = ({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'transparent',
         justifyContent: 'flex-end',
     },
     modalContainer: {
@@ -160,8 +153,8 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     title: {
-        fontSize: 24,
-        fontWeight: '900',
+        fontSize: 22,
+        fontWeight: '700',
         color: appTheme.colors.text,
     },
     content: {
@@ -193,7 +186,7 @@ const styles = StyleSheet.create({
         width: 48,
         height: 48,
         borderRadius: 12,
-        backgroundColor: 'rgba(14, 165, 164, 0.1)',
+        backgroundColor: appTheme.colors.suave,
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 12,
@@ -226,7 +219,7 @@ const styles = StyleSheet.create({
         width: 48,
         height: 48,
         borderRadius: 24,
-        backgroundColor: 'rgba(14, 165, 164, 0.1)',
+        backgroundColor: appTheme.colors.suave,
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 12,
@@ -246,7 +239,7 @@ const styles = StyleSheet.create({
         marginBottom: 2,
     },
     memberRole: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
     },
     infoCard: {

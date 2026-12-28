@@ -5,16 +5,9 @@ import { Marca, NOMBRE_MARCA, datosTarjeta, marcaDe, problemaTarjeta, soloCifras
 import { AvisoCarga } from '@/components/AvisoCarga';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import {
-    ActivityIndicator,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface AddCardModalProps {
     visible: boolean;
@@ -61,15 +54,13 @@ export default function AddCardModal({ visible, onClose, onSubmit }: AddCardModa
     return (
         <Modal
             visible={visible}
-            transparent
-            animationType="slide"
             onRequestClose={handleClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.container}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Agregar Tarjeta</Text>
-                        <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
+                        <TouchableOpacity onPress={handleClose} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -177,13 +168,13 @@ export default function AddCardModal({ visible, onClose, onSubmit }: AddCardModa
 
 const styles = StyleSheet.create({
     ayuda: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
         marginTop: 8,
     },
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'transparent',
         justifyContent: 'flex-end',
     },
     container: {
@@ -198,10 +189,10 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         padding: 20,
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(148, 163, 184, 0.2)',
+        borderBottomColor: appTheme.colors.linea,
     },
     title: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: appTheme.colors.text,
     },
@@ -215,7 +206,7 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     label: {
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: '600',
         color: appTheme.colors.text,
         marginBottom: 8,
@@ -226,8 +217,8 @@ const styles = StyleSheet.create({
         padding: 16,
         fontSize: 16,
         color: appTheme.colors.text,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     picker: {
         backgroundColor: appTheme.colors.backgroundCard,
@@ -236,8 +227,8 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     pickerTextPlaceholder: {
         fontSize: 16,
@@ -251,8 +242,8 @@ const styles = StyleSheet.create({
         marginTop: 8,
         backgroundColor: appTheme.colors.backgroundCard,
         borderRadius: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
         maxHeight: 200,
         zIndex: 1000,
         elevation: 5,
@@ -270,7 +261,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(148, 163, 184, 0.1)',
+        borderBottomColor: appTheme.colors.linea,
     },
     accountInfo: {
         flex: 1,
@@ -281,7 +272,7 @@ const styles = StyleSheet.create({
         color: appTheme.colors.text,
     },
     accountBank: {
-        fontSize: 13,
+        fontSize: 14,
         color: appTheme.colors.textSecondary,
         marginTop: 2,
     },
@@ -297,7 +288,7 @@ const styles = StyleSheet.create({
         marginTop: 12,
     },
     emptyAccountsSubtext: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
         marginTop: 4,
     },
@@ -306,12 +297,12 @@ const styles = StyleSheet.create({
         padding: 20,
         gap: 12,
         borderTopWidth: 1,
-        borderTopColor: 'rgba(148, 163, 184, 0.2)',
+        borderTopColor: appTheme.colors.linea,
     },
     cancelButton: {
         flex: 1,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
         backgroundColor: appTheme.colors.backgroundCard,
         alignItems: 'center',
     },
@@ -323,7 +314,7 @@ const styles = StyleSheet.create({
     submitButton: {
         flex: 1,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
         backgroundColor: appTheme.colors.primary,
         alignItems: 'center',
     },

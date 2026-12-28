@@ -3,15 +3,9 @@ import { useEnvio } from '@/hooks/useEnvio';
 import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import {
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 import BankListModal from './BankListModal';
 
 interface AddAccountModalProps {
@@ -27,9 +21,9 @@ interface AddAccountModalProps {
 }
 
 const CURRENCY_TYPES = [
-    { id: 'USD', name: 'USD', icon: 'dollar-sign', color: '#10B981' },
-    { id: 'EUR', name: 'EUR', icon: 'euro-sign', color: '#94A3B8' },
-    { id: 'CUP', name: 'CUP', icon: 'dollar-sign', color: '#F97316' },
+    { id: 'USD', name: 'USD', simbolo: '$' },
+    { id: 'EUR', name: 'EUR', simbolo: '€' },
+    { id: 'CUP', name: 'CUP', simbolo: '$' },
 ];
 
 // Los únicos tipos que admite la API.
@@ -95,15 +89,13 @@ export default function AddAccountModal({
     return (
         <Modal
             visible={visible}
-            transparent
-            animationType="slide"
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.content}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Agregar Cuenta</Text>
-                        <TouchableOpacity onPress={onClose}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -146,28 +138,23 @@ export default function AddAccountModal({
                                             key={currency.id}
                                             style={[
                                                 styles.optionCard,
-                                                selectedCurrency === currency.id && styles.optionCardSelected,
-                                                { borderColor: currency.color },
+                                                selectedCurrency === currency.id && { borderColor: appTheme.colors.primary },
                                             ]}
                                             onPress={() => setSelectedCurrency(currency.id)}
                                         >
                                             <View
                                                 style={[
                                                     styles.optionIcon,
-                                                    { backgroundColor: `${currency.color}20` },
-                                                    selectedCurrency === currency.id && { backgroundColor: currency.color },
+                                                    { backgroundColor: appTheme.colors.suave },
+                                                    selectedCurrency === currency.id && { backgroundColor: appTheme.colors.primary },
                                                 ]}
                                             >
-                                                <Feather
-                                                    name={currency.icon as any}
-                                                    size={18}
-                                                    color={selectedCurrency === currency.id ? '#FFF' : currency.color}
-                                                />
+                                                <Text style={{ fontSize: 18, fontWeight: '700', color: selectedCurrency === currency.id ? '#FFF' : appTheme.colors.primary }}>{currency.simbolo}</Text>
                                             </View>
                                             <Text
                                                 style={[
                                                     styles.optionName,
-                                                    selectedCurrency === currency.id && { color: currency.color },
+                                                    selectedCurrency === currency.id && { color: appTheme.colors.primary },
                                                 ]}
                                             >
                                                 {currency.name}
@@ -269,7 +256,7 @@ export default function AddAccountModal({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: 'transparent',
         justifyContent: 'flex-end',
     },
     content: {
@@ -288,8 +275,8 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     title: {
-        fontSize: 24,
-        fontWeight: '900',
+        fontSize: 22,
+        fontWeight: '700',
         color: appTheme.colors.text,
     },
     form: {
@@ -300,8 +287,8 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     label: {
-        fontSize: 14,
-        color: appTheme.colors.textSecondary,
+        fontSize: 15,
+        color: appTheme.colors.text,
         fontWeight: '600',
     },
     input: {
@@ -310,8 +297,8 @@ const styles = StyleSheet.create({
         padding: 16,
         color: appTheme.colors.text,
         fontSize: 16,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     optionsRow: {
         flexDirection: 'row',
@@ -326,9 +313,6 @@ const styles = StyleSheet.create({
         borderWidth: 2,
         borderColor: 'transparent',
     },
-    optionCardSelected: {
-        borderWidth: 2,
-    },
     optionIcon: {
         width: 40,
         height: 40,
@@ -338,7 +322,7 @@ const styles = StyleSheet.create({
         marginBottom: 6,
     },
     optionName: {
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: '600',
         color: appTheme.colors.text,
     },
@@ -381,7 +365,7 @@ const styles = StyleSheet.create({
     submitButton: {
         backgroundColor: appTheme.colors.primary,
         padding: 16,
-        borderRadius: 12,
+        borderRadius: 14,
         alignItems: 'center',
     },
     submitButtonText: {
@@ -396,8 +380,8 @@ const styles = StyleSheet.create({
         backgroundColor: appTheme.colors.backgroundCard,
         borderRadius: 12,
         padding: 16,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     selectButtonText: {
         color: appTheme.colors.text,
@@ -406,13 +390,13 @@ const styles = StyleSheet.create({
     },
     selectButtonSubtext: {
         color: appTheme.colors.textSecondary,
-        fontSize: 12,
+        fontSize: 13,
     },
     bankIcon: {
         width: 32,
         height: 32,
         borderRadius: 16,
-        backgroundColor: 'rgba(14, 165, 164, 0.1)',
+        backgroundColor: appTheme.colors.suave,
         alignItems: 'center',
         justifyContent: 'center',
     },

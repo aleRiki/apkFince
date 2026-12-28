@@ -1,7 +1,9 @@
-import { appTheme, formatCurrency, formatDate } from '@/constants/appTheme';
+import { appTheme, formatCurrency } from '@/constants/appTheme';
 import { Feather } from '@expo/vector-icons';
+import { cuando } from '@/lib/moneda';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Texto';
 
 interface TransactionItemProps {
   category: string;
@@ -35,7 +37,7 @@ const categoryIcons: Record<string, string> = {
 };
 
 const getCategoryColor = (category: string): string => {
-  return appTheme.categoryColors[category as keyof typeof appTheme.categoryColors] || '#64748B';
+  return appTheme.colors.textSecondary;
 };
 
 export default function TransactionItem({
@@ -59,7 +61,7 @@ export default function TransactionItem({
       <View style={styles.content}>
         <Text style={styles.name}>{name}</Text>
         {description ? <Text style={styles.description}>{description}</Text> : null}
-        <Text style={styles.date}>{formatDate(date)}</Text>
+        <Text style={styles.date}>{cuando(date)}</Text>
       </View>
       
       <View style={styles.amountContainer}>

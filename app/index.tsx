@@ -1,3 +1,4 @@
+import { appTheme } from '@/constants/appTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -17,8 +18,8 @@ export default function Index() {
 
     if (!isReady) {
         return (
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0F172A' }}>
-                <ActivityIndicator size="large" color="#10B981" />
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: appTheme.colors.background }}>
+                <ActivityIndicator size="large" color={appTheme.colors.primary} />
             </View>
         );
     }

@@ -3,16 +3,9 @@ import { useBanks } from '@/hooks/useBanks';
 import { useEnvio } from '@/hooks/useEnvio';
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import {
-    ActivityIndicator,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '@/components/Texto';
+import { Modal } from '@/components/Hoja';
 
 interface BankListModalProps {
     visible: boolean;
@@ -52,15 +45,13 @@ export default function BankListModal({
     return (
         <Modal
             visible={visible}
-            transparent
-            animationType="slide"
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
                 <View style={styles.content}>
                     <View style={styles.header}>
                         <Text style={styles.title}>Bancos Disponibles</Text>
-                        <TouchableOpacity onPress={onClose}>
+                        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={12}>
                             <Feather name="x" size={24} color={appTheme.colors.text} />
                         </TouchableOpacity>
                     </View>
@@ -160,7 +151,7 @@ export default function BankListModal({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: 'transparent',
         justifyContent: 'flex-end',
     },
     content: {
@@ -180,7 +171,7 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     title: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: appTheme.colors.text,
     },
@@ -200,7 +191,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: 'rgba(14, 165, 164, 0.1)',
+        backgroundColor: appTheme.colors.suave,
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 12,
@@ -211,7 +202,7 @@ const styles = StyleSheet.create({
         color: appTheme.colors.text,
     },
     bankAddress: {
-        fontSize: 12,
+        fontSize: 13,
         color: appTheme.colors.textSecondary,
     },
     emptyText: {
@@ -250,8 +241,8 @@ const styles = StyleSheet.create({
         padding: 12,
         color: appTheme.colors.text,
         marginBottom: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(148, 163, 184, 0.2)',
+        borderWidth: 1.5,
+        borderColor: appTheme.colors.borde,
     },
     formActions: {
         flexDirection: 'row',
