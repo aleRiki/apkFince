@@ -1,50 +1,43 @@
-# Welcome to your Expo app 👋
+# App móvil de FinanceHom
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App en Expo y React Native. Usa la misma API que la web ([aleRiki/economic](https://github.com/aleRiki/economic)).
 
-## Get started
+## Arrancar
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Sin configurar nada usa la API publicada, con datos reales. Para probar, usa una API local.
 
-## Learn more
+## Probar con una API local
 
-To learn more about developing your project with Expo, look at the following resources:
+1. Arranca la API con `CORS_ORIGINS` incluyendo `http://localhost:8082` (solo hace falta para la versión web).
+2. En otra ventana de PowerShell:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```powershell
+$env:EXPO_PUBLIC_API_URL = "http://localhost:3001"
+npx expo start --web --port 8082
+```
 
-## Join the community
+Según dónde se abra la app, la dirección de la API cambia:
 
-Join our community of developers creating universal apps.
+| Dónde | `EXPO_PUBLIC_API_URL` |
+|---|---|
+| Navegador | `http://localhost:3001` |
+| Emulador de Android | `http://10.0.2.2:3001` |
+| Teléfono en la misma red | `http://<IP del ordenador>:3001` |
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Reinicia Expo después de cambiarla. Una versión para publicar debe usar `https`.
+
+## Comprobar
+
+```powershell
+npm test
+npm run typecheck
+```
+
+## Publicar
+
+Publica la API **antes** que la APK: la app envía campos (`usado`, `passwordActual`) que una API anterior rechaza.

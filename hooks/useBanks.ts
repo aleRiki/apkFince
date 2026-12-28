@@ -19,6 +19,7 @@ export const useBanks = () => {
       
       const banksList = Array.isArray(data) ? data : (data.banks || []);
       setBanks(banksList);
+      setError(null);
     } catch (err) {
       setError(mensajeDe(err, 'No se pudieron cargar los datos.'));
     } finally {

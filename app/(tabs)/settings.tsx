@@ -63,7 +63,7 @@ export default function SettingsScreen() {
         setEditModalVisible(true);
     };
 
-    const handleSaveProfile = async (data: { name: string; email: string; role: string }) => {
+    const handleSaveProfile = async (data: { name: string; email: string; role: string; passwordActual?: string }) => {
         return await updateUserData(data);
     };
 
@@ -123,7 +123,7 @@ export default function SettingsScreen() {
                                     </Text>
                                 )}
                             </View>
-                            <TouchableOpacity style={styles.editButton} onPress={handleEditProfile}>
+                            <TouchableOpacity style={styles.editButton} accessibilityRole="button" accessibilityLabel="Editar perfil" onPress={handleEditProfile}>
                                 <Feather name="edit-2" size={18} color={appTheme.colors.primary} />
                             </TouchableOpacity>
                         </>

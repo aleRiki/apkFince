@@ -1,9 +1,10 @@
 import { appTheme } from '@/constants/appTheme';
 import { useCards } from '@/hooks/useCards';
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
 import { BudgetCreateData } from '@/types/budget';
 import { useEnvio } from '@/hooks/useEnvio';
 import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
+import { AvisoCarga } from '@/components/AvisoCarga';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -40,6 +41,7 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
 
     // User search state
     const [users, setUsers] = useState<User[]>([]);
+    const [avisoCarga, setAvisoCarga] = useState<string | null>(null);
     const [loadingUsers, setLoadingUsers] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
@@ -49,8 +51,8 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
         try {
             const data = await api.get('/api/v1/users');
             setUsers(data);
-        } catch {
-            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
+        } catch (error) {
+            setAvisoCarga(mensajeDe(error, 'No se pudieron cargar los datos.'));
         } finally {
             setLoadingUsers(false);
         }
@@ -65,6 +67,7 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
             setSelectedUserIds([]);
             setSearchQuery('');
             setFilteredUsers([]);
+            setAvisoCarga(null);
             fetchCards();
             fetchUsers();
         }
@@ -159,6 +162,7 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
 
                     <ScrollView showsVerticalScrollIndicator={false}>
                         <View style={styles.form}>
+                            <AvisoCarga motivo={avisoCarga} />
                             <View style={styles.inputGroup}>
                                 <Text style={styles.label}>Nombre del presupuesto</Text>
                                 <TextInput
@@ -205,7 +209,7 @@ export default function AddBudgetModal({ visible, onClose, onSubmit }: AddBudget
                                 ) : cardsError ? (
                                     <View style={styles.emptyContainer}>
                                         <Feather name="alert-circle" size={32} color={appTheme.colors.error} />
-                                        <Text style={styles.emptyText}>Error al cargar tarjetas</Text>
+                                        <Text style={styles.emptyText}>{cardsError}</Text>
                                         <TouchableOpacity onPress={fetchCards} style={styles.retryButton}>
                                             <Text style={styles.retryText}>Reintentar</Text>
                                         </TouchableOpacity>

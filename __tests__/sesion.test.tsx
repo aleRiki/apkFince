@@ -125,3 +125,35 @@ test('una petición de fondo durante el cambio no cierra la sesión', async () =
   expect(s.current.aviso).toBeNull();
   expect(s.current.isAuthenticated).toBe(true);
 });
+
+describe('respuestas que llegan después de salir', () => {
+  const retener = (final: string) => {
+    const red = global.fetch;
+    let soltar!: () => void;
+    global.fetch = jest.fn((url: string, op: any) => url.endsWith(final) ? new Promise((si) => { soltar = () => si(red(url, op)); }) : red(url, op)) as any;
+    return () => soltar();
+  };
+
+  test('cambiar la contraseña no reabre la sesión', async () => {
+    const s = montar();
+    await act(async () => { await s.current.login('i@example.test', 'Clave-Buena-1'); });
+    const soltar = retener('/users/42');
+    let r!: Promise<unknown>;
+    act(() => { r = s.current.cambiarClave('Clave-Buena-1', 'Clave-Nueva-2'); });
+    act(() => s.current.logout());
+    await act(async () => { soltar(); await r; });
+    expect(s.current.isAuthenticated).toBe(false);
+    expect(llamadas.filter((l) => l.ruta === '/auth/login')).toHaveLength(1);
+  });
+
+  test('los datos de otra persona no sustituyen a la actual', async () => {
+    const s = montar();
+    act(() => s.current.updateUser({ id: '7', name: 'X', email: 'x@example.test' }));
+    expect(s.current.isAuthenticated).toBe(false);
+    await act(async () => { await s.current.login('i@example.test', 'Clave-Buena-1'); });
+    act(() => s.current.updateUser({ id: '7', name: 'X', email: 'x@example.test' }));
+    expect(s.current.user?.id).toBe('42');
+    act(() => s.current.updateUser({ id: '42', name: 'Iñaki', email: 'i@example.test' }));
+    expect(s.current.user?.name).toBe('Iñaki');
+  });
+});

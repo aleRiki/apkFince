@@ -4,11 +4,17 @@ import React from 'react';
 import { Alert } from 'react-native';
 import AccountsScreen from '@/app/(tabs)/accounts';
 import BudgetsScreen from '@/app/(tabs)/budgets';
+import AnalyticsScreen from '@/app/(tabs)/analytics';
+import HomeScreen from '@/app/(tabs)/index';
+import SettingsScreen from '@/app/(tabs)/settings';
 import BankManagementScreen from '@/app/(tabs)/sumbank';
 import TabLayout from '@/app/(tabs)/_layout';
 import LoginScreen from '@/app/auth/login';
 import RegisterScreen from '@/app/auth/register';
+import AddCardModal from '@/components/AddCardModal';
+import { AddTaskModal } from '@/components/AddTaskModal';
 import CambiarClaveModal from '@/components/CambiarClaveModal';
+import GoalModal from '@/components/GoalModal';
 import { TaskDetailModal } from '@/components/TaskDetailModal';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { api } from '@/services/api';
@@ -28,9 +34,10 @@ let datos: Record<string, unknown>;
 let envios: { metodo: string; ruta: string; cuerpo: any }[];
 let rechazo: [number, unknown] | null;
 let avisos: string[];
+let caidas: string[];
 
 beforeEach(() => {
-  envios = []; rechazo = null; avisos = [];
+  envios = []; rechazo = null; avisos = []; caidas = [];
   datos = {
     '/presupuesto': [PRESUPUESTO], '/metas': [], '/taskt': [], '/card': [TARJETA], '/users': [], '/task-type': [], '/tasa-cambio': [],
     '/accounts': [{ id: 3, name: 'Principal', type: 'EUR', balance: '100', bank: { id: 1, name: 'Banco Uno' } }], '/bank': [{ id: 1, name: 'Banco Uno', address: 'x' }],
@@ -39,6 +46,7 @@ beforeEach(() => {
   global.fetch = jest.fn(async (url: string, op: any) => {
     const ruta = url.split('/api/v1')[1];
     const r = (status: number, c: unknown) => ({ ok: status < 400, status, text: async () => JSON.stringify(c) });
+    if (op.method === 'GET' && caidas.includes(ruta)) return r(500, {});
     if (op.method === 'GET') return r(200, datos[ruta] ?? []);
     if (ruta === '/auth/login') return r(200, { token: TOKEN });
     envios.push({ metodo: op.method, ruta, cuerpo: op.body && JSON.parse(op.body) });
@@ -67,7 +75,7 @@ describe('progreso de un presupuesto', () => {
     fireEvent.press(screen.getByText('50%'));
     expect(screen.getByText(/Se descontarán 50,00 de la tarjeta/)).toBeTruthy();
     await pulsarDosVeces(ultimo('Actualizar Progreso'));
-    expect(envios).toEqual([{ metodo: 'PATCH', ruta: '/presupuesto/5', cuerpo: { porcentajeCumplido: 50 } }]);
+    expect(envios).toEqual([{ metodo: 'PATCH', ruta: '/presupuesto/5', cuerpo: { usado: 100 } }]);
   });
 
   test('empieza por lo gastado de verdad y entiende la coma', async () => {
@@ -75,13 +83,66 @@ describe('progreso de un presupuesto', () => {
     expect(screen.getByDisplayValue('50,00')).toBeTruthy();
     fireEvent.changeText(screen.getByDisplayValue('50,00'), '101,00');
     expect(screen.getByDisplayValue('51')).toBeTruthy();
-    expect(screen.getByText(/Se descontarán 52,00/)).toBeTruthy();
+    expect(screen.getByText(/Se descontarán 51,00/)).toBeTruthy();
   });
 
-  test('bajar el progreso no descuenta y lo dice', async () => {
+  test('bajar el progreso no se envía y se explica', async () => {
     await abrir();
     fireEvent.press(screen.getByText('0%'));
-    expect(screen.getByText(/No se descontará nada/)).toBeTruthy();
+    expect(screen.getByText(/Ya se descontaron 50,00/)).toBeTruthy();
+    await pulsarDosVeces(ultimo('Actualizar Progreso'));
+    expect(envios).toEqual([]);
+    expect(avisos.join()).toMatch(/no puede bajar/);
+  });
+
+  test('se cobra el importe escrito, no el del porcentaje redondeado', async () => {
+    await abrir();
+    fireEvent.changeText(screen.getByDisplayValue('50,00'), '62,55');
+    expect(screen.getByText(/Se descontarán 12,55/)).toBeTruthy();
+    await pulsarDosVeces(ultimo('Actualizar Progreso'));
+    expect(envios).toMatchObject([{ cuerpo: { usado: 62.55 } }]);
+  });
+
+  test('la lista y el análisis enseñan el gasto exacto, no el del porcentaje', async () => {
+    datos['/presupuesto'] = [{ ...PRESUPUESTO, usado: '51.35', porcentajeCumplido: 26 }];
+    render(<BudgetsScreen />);
+    expect((await screen.findAllByText(/51,35/)).length).toBeGreaterThan(1);
+    expect(screen.queryByText(/52,00/)).toBeNull();
+    render(<AnalyticsScreen />);
+    await reposar();
+    expect(screen.queryByText(/52,00/)).toBeNull();
+  });
+
+  test('más que el presupuesto no se envía', async () => {
+    await abrir();
+    fireEvent.changeText(screen.getByDisplayValue('50,00'), '200,01');
+    await pulsarDosVeces(ultimo('Actualizar Progreso'));
+    expect(envios).toEqual([]);
+    expect(avisos.join()).toMatch(/supera el presupuesto/);
+  });
+
+  test('un porcentaje con decimales se explica como porcentaje', async () => {
+    await abrir();
+    fireEvent.changeText(screen.getByDisplayValue('25'), '30,5');
+    await pulsarDosVeces(ultimo('Actualizar Progreso'));
+    expect(envios).toEqual([]);
+    expect(avisos.join()).toMatch(/porcentaje debe ser un número entero/);
+  });
+
+  test('tras avanzar una meta, parte de lo que ya se cobró', async () => {
+    datos['/metas'] = [{ id: 4, name: 'Cenas', description: '', type: 'gasto', amount: 200, progreso: 0, presupuesto: PRESUPUESTO }];
+    render(<BudgetsScreen />);
+    await screen.findByText('Comida');
+    fireEvent.press(screen.getByText('Metas'));
+    fireEvent.press(await screen.findByText('Cenas'));
+    fireEvent.press(screen.getByText('50%'));
+    datos['/presupuesto'] = [{ ...PRESUPUESTO, porcentajeCumplido: 50, usado: '100.00' }];
+    await pulsarDosVeces(ultimo('Guardar Progreso'));
+    expect(envios).toMatchObject([{ ruta: '/metas/4', cuerpo: { progreso: 50 } }]);
+    fireEvent.press(screen.getAllByText('Presupuestos').at(-1)!);
+    fireEvent.press(await screen.findByText('Comida'));
+    fireEvent.press(screen.getByText('75%'));
+    expect(screen.getByText(/Se descontarán 50,00/)).toBeTruthy();
   });
 
   test('un importe que no se entiende no se envía', async () => {
@@ -197,8 +258,9 @@ describe('cuentas y tarjetas', () => {
     await pulsarDosVeces(screen.getByText('Crear Cuenta'));
     expect(envios).toEqual([]);
     fireEvent.changeText(screen.getByTestId('banco-cuenta-saldo'), '12,50');
+    fireEvent.press(screen.getByText('Familiar'));
     await pulsarDosVeces(screen.getByText('Crear Cuenta'));
-    expect(envios).toMatchObject([{ ruta: '/accounts', cuerpo: { balance: 12.5 } }]);
+    expect(envios).toMatchObject([{ ruta: '/accounts', cuerpo: { balance: 12.5, typeAccount: 'familiar' } }]);
   });
 });
 
@@ -221,6 +283,123 @@ test('una meta con coma guarda los céntimos', async () => {
   fireEvent.press(screen.getByTestId('meta-presupuesto-5'));
   await pulsarDosVeces(screen.getByTestId('meta-guardar'));
   expect(envios).toMatchObject([{ ruta: '/metas', cuerpo: { amount: 300.25, type: 'gasto', presupuestoId: 5 } }]);
+});
+
+test('la respuesta tardía de una tarea no se enseña como si fuera otra', async () => {
+  const red = global.fetch;
+  let llega!: () => void;
+  global.fetch = jest.fn((url: string, op: any) => (url.endsWith('/taskt/9') ? new Promise((si) => { llega = () => si(red(url, op)); }) : red(url, op))) as any;
+  datos['/taskt/10'] = { ...(datos['/taskt/9'] as object), id: 10, title: 'Luz' };
+  const { rerender } = render(<TaskDetailModal visible taskId="9" onClose={() => {}} />);
+  // Mientras no se sabe qué tarea es, no se puede pagar.
+  expect(screen.queryByTestId('tarea-completar')).toBeNull();
+  rerender(<TaskDetailModal visible taskId="10" onClose={() => {}} />);
+  expect(await screen.findByText('Luz')).toBeTruthy();
+  await act(async () => { llega(); });
+  await reposar();
+  expect(screen.queryByText('Pan')).toBeNull();
+  expect(screen.getByText('Luz')).toBeTruthy();
+});
+
+describe('si algo no se puede cargar, se dice', () => {
+  const FALLO = /El servidor ha fallado/;
+  const nada = async () => {};
+  test.each<[string, string[], () => React.ReactElement]>([
+    ['Bancos, sus bancos', ['/bank'], () => <BankManagementScreen />],
+    ['Bancos, sus cuentas', ['/accounts'], () => <BankManagementScreen />],
+    ['Inicio', ['/transaction'], () => <HomeScreen />],
+    ['Análisis', ['/transaction'], () => <AnalyticsScreen />],
+    ['Análisis, los presupuestos', ['/presupuesto'], () => <AnalyticsScreen />],
+    ['una meta, sus tarjetas', ['/card'], () => <GoalModal visible onClose={nada} onSubmit={nada} />],
+    ['una meta, sus personas', ['/users'], () => <GoalModal visible onClose={nada} onSubmit={nada} />],
+    ['una tarea, sus tipos', ['/task-type'], () => <AddTaskModal visible onClose={nada} onSubmit={nada} />],
+    ['una tarjeta, sus cuentas', ['/accounts'], () => <AddCardModal visible onClose={nada} onSubmit={nada} />],
+  ])('%s', async (_, rutas, pantalla) => {
+    caidas = rutas;
+    render(<AuthProvider>{pantalla()}</AuthProvider>);
+    await reposar();
+    expect(screen.getAllByText(FALLO).length).toBeGreaterThan(0);
+    expect(screen.queryByText(rutas[0] === '/bank' ? 'No hay bancos registrados' : 'No hay cuentas registradas')).toBeNull();
+  });
+
+  test('al recuperarse, el aviso desaparece', async () => {
+    caidas = ['/card'];
+    render(<BudgetsScreen />);
+    await reposar();
+    fireEvent.press(screen.getByTestId('crear'));
+    await reposar();
+    expect(screen.getByText(FALLO)).toBeTruthy();
+    caidas = [];
+    fireEvent.press(screen.getByText('Reintentar'));
+    await reposar();
+    expect(screen.getByTestId('presupuesto-tarjeta-7')).toBeTruthy();
+  });
+});
+
+describe('si la API rechaza algo, no se da por hecho', () => {
+  test('un ingreso', async () => {
+    rechazo = [400, { message: 'El saldo superaría el máximo admitido.' }];
+    render(<AccountsScreen />);
+    await reposar();
+    fireEvent.press(screen.getByText('Tarjetas'));
+    fireEvent.press(screen.getAllByTestId('tarjeta-7')[0]);
+    fireEvent.changeText(screen.getByTestId('ingreso-importe'), '5');
+    fireEvent.changeText(screen.getByTestId('ingreso-descripcion'), 'Nómina');
+    await pulsarDosVeces(screen.getByTestId('ingreso-guardar'));
+    expect(avisos).toEqual(['El saldo superaría el máximo admitido.']);
+    expect(screen.getByTestId('ingreso-importe')).toBeTruthy();
+  });
+
+  test('una meta', async () => {
+    rechazo = [400, { message: 'One or more users do not exist' }];
+    render(<BudgetsScreen />);
+    await screen.findByText('Comida');
+    fireEvent.press(screen.getByText('Metas'));
+    fireEvent.press(screen.getByTestId('crear'));
+    await reposar();
+    fireEvent.changeText(screen.getByTestId('meta-nombre'), 'Viaje');
+    fireEvent.changeText(screen.getByTestId('meta-importe'), '300');
+    fireEvent.press(screen.getByTestId('meta-elegir-presupuesto'));
+    fireEvent.press(screen.getByTestId('meta-presupuesto-5'));
+    await pulsarDosVeces(screen.getByTestId('meta-guardar'));
+    expect(avisos).toEqual(['Alguna de las personas elegidas ya no existe.']);
+    expect(screen.getByTestId('meta-nombre')).toBeTruthy();
+  });
+});
+
+describe('Ajustes', () => {
+  const abrir = async () => {
+    datos['/users/42'] = { id: 42, name: 'Ana', email: 'a@example.test', role: 'user' };
+    render(<AuthProvider><LoginScreen /><SettingsScreen /></AuthProvider>);
+    fireEvent.changeText(screen.getByPlaceholderText('Correo electrónico'), 'a@example.test');
+    fireEvent.changeText(screen.getByPlaceholderText('Contraseña'), 'Clave-Buena-1');
+    await pulsarDosVeces(screen.getByText('Iniciar Sesión'));
+  };
+
+  test('cambiar la contraseña llega a la API', async () => {
+    await abrir();
+    fireEvent.press(screen.getByText('Cambiar contraseña'));
+    fireEvent.changeText(screen.getByLabelText('Contraseña actual'), 'Clave-Buena-1');
+    fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), 'Clave-Nueva-2');
+    fireEvent.changeText(screen.getByLabelText('Repite la contraseña nueva'), 'Clave-Nueva-2');
+    await pulsarDosVeces(screen.getByRole('button', { name: 'Cambiar contraseña' }));
+    expect(envios).toEqual([{ metodo: 'PATCH', ruta: '/users/42', cuerpo: { password: 'Clave-Nueva-2', passwordActual: 'Clave-Buena-1' } }]);
+    expect(avisos).toEqual(['Contraseña cambiada']);
+  });
+
+  test('cambiar el correo pide la contraseña; cambiar el nombre, no', async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText('Editar perfil'));
+    fireEvent.changeText(screen.getByLabelText('Nombre'), 'Ana María');
+    expect(screen.queryByLabelText('Contraseña actual')).toBeNull();
+    fireEvent.changeText(screen.getByLabelText('Correo electrónico'), 'otra@example.test');
+    await pulsarDosVeces(screen.getByText('Guardar'));
+    expect(envios).toEqual([]);
+    expect(avisos.join()).toMatch(/Escribe tu contraseña actual/);
+    fireEvent.changeText(screen.getByLabelText('Contraseña actual'), 'Clave-Buena-1');
+    await pulsarDosVeces(screen.getByText('Guardar'));
+    expect(envios).toMatchObject([{ ruta: '/users/42', cuerpo: { name: 'Ana María', email: 'otra@example.test', passwordActual: 'Clave-Buena-1' } }]);
+  });
 });
 
 describe('contraseñas', () => {

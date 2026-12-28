@@ -2,6 +2,7 @@ import { appTheme } from '@/constants/appTheme';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useEnvio } from '@/hooks/useEnvio';
 import { Marca, NOMBRE_MARCA, datosTarjeta, marcaDe, problemaTarjeta, soloCifras } from '@/lib/tarjeta';
+import { AvisoCarga } from '@/components/AvisoCarga';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -26,7 +27,7 @@ export default function AddCardModal({ visible, onClose, onSubmit }: AddCardModa
     const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null);
     const { enviando: loading, enviar } = useEnvio();
     const [showAccountPicker, setShowAccountPicker] = useState(false);
-    const { accounts, refetch } = useAccounts();
+    const { accounts, error: errorCuentas, refetch } = useAccounts();
 
     // La cuenta puede acabar de crearse en la pantalla de debajo.
     useEffect(() => {
@@ -74,6 +75,7 @@ export default function AddCardModal({ visible, onClose, onSubmit }: AddCardModa
                     </View>
 
                     <ScrollView style={styles.content}>
+                        <AvisoCarga motivo={errorCuentas} onReintentar={refetch} />
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>Número de Tarjeta</Text>
                             <TextInput

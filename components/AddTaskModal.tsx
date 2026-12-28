@@ -1,11 +1,12 @@
 import { appTheme, formatCurrency } from '@/constants/appTheme';
 import { api, mensajeDe } from '@/services/api';
 import { useEnvio } from '@/hooks/useEnvio';
+import { AvisoCarga } from '@/components/AvisoCarga';
+import { usadoDe } from '@/lib/presupuesto';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     FlatList,
     Modal,
     StyleSheet,
@@ -26,6 +27,7 @@ interface Budget {
     name: string;
     presupuesto: number;
     porcentajeCumplido?: number;
+    usado?: string | number | null;
 }
 
 interface TaskType {
@@ -61,6 +63,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
     const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
     const [budgets, setBudgets] = useState<Budget[]>([]);
+    const [avisoCarga, setAvisoCarga] = useState<string | null>(null);
     const [loadingBudgets, setLoadingBudgets] = useState(false);
     const [loadingUsers, setLoadingUsers] = useState(false);
     const [showUserSearch, setShowUserSearch] = useState(false);
@@ -68,6 +71,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 
     useEffect(() => {
         if (visible) {
+            setAvisoCarga(null);
             fetchBudgets();
             fetchCustomTypes();
             if (showUserSearch) {
@@ -107,8 +111,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
         try {
             const data = await api.get('/api/v1/task-type');
             setCustomTypes(data);
-        } catch {
-            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
+        } catch (error) {
+            setAvisoCarga(mensajeDe(error, 'No se pudieron cargar los datos.'));
         }
     };
 
@@ -118,8 +122,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
             const data = await api.get('/api/v1/users');
             setUsers(data);
             setFilteredUsers(data);
-        } catch {
-            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
+        } catch (error) {
+            setAvisoCarga(mensajeDe(error, 'No se pudieron cargar los datos.'));
         } finally {
             setLoadingUsers(false);
         }
@@ -139,11 +143,11 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 
     const handleSubmit = () => {
         if (!title.trim()) {
-            Alert.alert('Error', 'Por favor ingresa un título para la tarea');
+            alert('Por favor ingresa un título para la tarea');
             return;
         }
         if (selectedPresupuestoId === null) {
-            Alert.alert('Error', 'Por favor selecciona un presupuesto');
+            alert('Por favor selecciona un presupuesto');
             return;
         }
 
@@ -188,6 +192,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                     </View>
 
                     <View style={styles.content}>
+                        <AvisoCarga motivo={avisoCarga} />
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>Título</Text>
                             <TextInput
@@ -242,7 +247,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                                                         </Text>
                                                         <Text style={[styles.optionSubtext, selectedPresupuestoId === budget.id && styles.selectedOptionSubtext]}>
                                                             {(() => {
-                                                                const montoGastado = (budget.presupuesto * (budget.porcentajeCumplido || 0)) / 100;
+                                                                const montoGastado = usadoDe(budget);
                                                                 return `Disp: ${formatCurrency(Math.max(0, budget.presupuesto - montoGastado))} / ${formatCurrency(budget.presupuesto)}`;
                                                             })()}
                                                         </Text>

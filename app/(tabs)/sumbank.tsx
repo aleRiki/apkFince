@@ -4,6 +4,7 @@ import { useBanks } from '@/hooks/useBanks';
 import { api, mensajeDe } from '@/services/api';
 import { useEnvio } from '@/hooks/useEnvio';
 import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
+import { AvisoCarga } from '@/components/AvisoCarga';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -36,8 +37,8 @@ function FadeSlide({ children, delay = 0 }: { children: any; delay?: number }) {
 }
 
 export default function BankManagementScreen() {
-  const { banks, loading: banksLoading, addBank, refetch: refetchBanks } = useBanks();
-  const { accounts, loading: accLoading, refetch: refetchAccounts } = useAccounts();
+  const { banks, loading: banksLoading, error: banksError, addBank, refetch: refetchBanks } = useBanks();
+  const { accounts, loading: accLoading, error: accError, refetch: refetchAccounts } = useAccounts();
   const [refreshing, setRefreshing] = useState(false);
   const [showBankForm, setShowBankForm] = useState(false);
   const [showAccountForm, setShowAccountForm] = useState(false);
@@ -204,6 +205,8 @@ export default function BankManagementScreen() {
             <Text style={styles.listSectionTitle}>Bancos ({banks.length})</Text>
             {banksLoading ? (
               <ActivityIndicator color={appTheme.colors.primary} />
+            ) : banksError ? (
+              <AvisoCarga motivo={banksError} onReintentar={refetchBanks} />
             ) : banks.length === 0 ? (
               <Text style={styles.emptyText}>No hay bancos registrados</Text>
             ) : (
@@ -231,6 +234,8 @@ export default function BankManagementScreen() {
             <Text style={styles.listSectionTitle}>Cuentas ({accounts.length})</Text>
             {accLoading ? (
               <ActivityIndicator color={appTheme.colors.primary} />
+            ) : accError ? (
+              <AvisoCarga motivo={accError} onReintentar={refetchAccounts} />
             ) : accounts.length === 0 ? (
               <Text style={styles.emptyText}>No hay cuentas registradas</Text>
             ) : (

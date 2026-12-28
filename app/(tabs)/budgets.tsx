@@ -10,6 +10,7 @@ import { appTheme, formatCurrency } from '@/constants/appTheme';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useGoals } from '@/hooks/useGoals';
 import { useTasks } from '@/hooks/useTasks';
+import { usadoDe } from '@/lib/presupuesto';
 import { BudgetCreateData, BudgetUpdateData } from '@/types/budget';
 import { GoalCreateData, GoalUpdateData } from '@/types/goal';
 import { Feather } from '@expo/vector-icons';
@@ -67,7 +68,7 @@ export default function BudgetsScreen() {
 
   // Use custom hooks for data management
   const { budgets, loading: budgetsLoading, error: budgetsError, createBudget, updateBudget, fetchBudgets } = useBudgets();
-  const { goals, loading: goalsLoading, error: goalsError, createGoal, fetchGoals, updateGoal } = useGoals();
+  const { goals, loading: goalsLoading, error: goalsError, createGoal, updateGoal } = useGoals();
 
   // Tasks hook
   const { tasks, loading: tasksLoading, error: tasksError, createTask, fetchTasks } = useTasks();
@@ -104,7 +105,8 @@ export default function BudgetsScreen() {
   };
 
   const handleUpdateGoal = async (goalId: number, data: GoalUpdateData) => {
-    await updateGoal(goalId, data);
+    // La API puede cobrar el avance al presupuesto: sin releerlo, su próximo descuento se calcularía mal.
+    await updateGoal(goalId, data).finally(() => { void fetchBudgets(); });
   };
 
   const openEditGoal = (goal: any) => {
@@ -157,8 +159,7 @@ export default function BudgetsScreen() {
               // Calculate totals
               const totalPresupuesto = budgets.reduce((sum, b) => sum + b.presupuesto, 0);
               const totalGastado = budgets.reduce((sum, b) => {
-                const spending = (b.presupuesto * (b.porcentajeCumplido || 0)) / 100;
-                return sum + spending;
+                return sum + usadoDe(b);
               }, 0);
 
               const totalProgressPercent = totalPresupuesto > 0
@@ -229,7 +230,7 @@ export default function BudgetsScreen() {
                 budgets.map(budget => {
                   const icon = getBudgetIcon(budget.name);
                   const progress = budget.porcentajeCumplido || 0;
-                  const montoGastado = (budget.presupuesto * progress) / 100;
+                  const montoGastado = usadoDe(budget);
                   let progressColor = appTheme.colors.info;
                   if (progress >= 75) progressColor = appTheme.colors.success;
                   else if (progress >= 50) progressColor = appTheme.colors.warning;

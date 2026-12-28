@@ -14,6 +14,8 @@ interface UpdateUserData {
   name?: string;
   email?: string;
   role?: string;
+  /** La API la pide para cambiar el correo. */
+  passwordActual?: string;
 }
 
 export const useUser = () => {

@@ -2,7 +2,7 @@ import { appTheme, formatCurrency } from '@/constants/appTheme';
 import { Budget, BudgetUpdateData } from '@/types/budget';
 import { useEnvio } from '@/hooks/useEnvio';
 import { AVISO_IMPORTE, leerImporte, numero } from '@/lib/importe';
-import { descuentoDeAvance, usadoDe } from '@/lib/presupuesto';
+import { descuentoHasta, usadoDe } from '@/lib/presupuesto';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -26,7 +26,8 @@ export default function EditBudgetProgressModal({ visible, onClose, onSubmit, bu
     const [montoGastado, setMontoGastado] = useState('');
     const { enviando, enviar } = useEnvio();
     const porcentajeCumplido = /^\d{1,3}$/.test(progress.trim()) && Number(progress) <= 100 ? Number(progress) : null;
-    const descuento = budget && porcentajeCumplido !== null ? descuentoDeAvance(budget, porcentajeCumplido) : null;
+    const importe = leerImporte(montoGastado);
+    const descuento = budget && importe !== null ? descuentoHasta(budget, importe) : null;
 
     useEffect(() => {
         if (visible && budget) {
@@ -36,34 +37,41 @@ export default function EditBudgetProgressModal({ visible, onClose, onSubmit, bu
     }, [visible, budget]);
 
     const handleSubmit = () => {
-        if (leerImporte(montoGastado) === null) {
-            alert(AVISO_IMPORTE);
-            return;
-        }
-        if (porcentajeCumplido === null) {
-            alert('El porcentaje debe ser un número entero entre 0 y 100');
-            return;
-        }
         if (!budget?.id) return;
         const { id } = budget;
+        if (importe === null) {
+            alert(progress.trim() ? 'El porcentaje debe ser un número entero entre 0 y 100' : AVISO_IMPORTE);
+            return;
+        }
+        if (descuento !== null && descuento < 0) {
+            alert('El progreso no puede bajar: ese dinero ya se descontó de la tarjeta.');
+            return;
+        }
+        if (importe > budget.presupuesto && descuento !== 0) {
+            alert('El importe supera el presupuesto.');
+            return;
+        }
         enviar(async () => {
-            await onSubmit(id, { porcentajeCumplido });
+            await onSubmit(id, { usado: importe });
             onClose();
         });
     };
 
-    // La API guarda un porcentaje entero: el importe escrito se ajusta a él y el aviso dice lo que se descontará de verdad.
+    // Manda el importe; el porcentaje es una forma rápida de escribirlo.
     const handleProgressChange = (text: string) => {
         setProgress(text);
         if (!budget) return;
-        setMontoGastado(/^\d{1,3}$/.test(text.trim()) ? numero((Number(text) / 100) * budget.presupuesto) : '');
+        const valido = /^\d{1,3}$/.test(text.trim()) && Number(text) <= 100;
+        // El mismo porcentaje no es un avance aunque lo gastado no cuadre justo con él.
+        const mismo = Number(text) === (budget.porcentajeCumplido ?? 0);
+        setMontoGastado(!valido ? '' : numero(mismo ? usadoDe(budget) : (Number(text) / 100) * budget.presupuesto));
     };
 
     const handleMontoChange = (text: string) => {
         setMontoGastado(text);
         if (!budget) return;
         const monto = leerImporte(text);
-        setProgress(monto === null ? '' : Math.min(100, Math.round((monto / budget.presupuesto) * 100)).toString());
+        setProgress(monto === null ? '' : Math.round((monto / budget.presupuesto) * 100).toString());
     };
 
     return (
@@ -158,7 +166,9 @@ export default function EditBudgetProgressModal({ visible, onClose, onSubmit, bu
 
                     {descuento !== null && (
                         <Text style={styles.descuento} accessibilityLiveRegion="polite">
-                            {descuento > 0
+                            {descuento < 0 && budget
+                                ? `Ya se descontaron ${numero(usadoDe(budget))} de la tarjeta: el progreso no puede bajar.`
+                                : descuento > 0
                                 ? `Se descontarán ${numero(descuento)} de la tarjeta.`
                                 : 'No se descontará nada de la tarjeta.'}
                         </Text>

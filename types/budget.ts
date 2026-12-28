@@ -29,5 +29,5 @@ export interface BudgetUpdateData {
   presupuesto?: number;
   cardId?: number;
   userIds?: number[];
-  porcentajeCumplido?: number; // 0 to 100
+  usado?: number; // Importe gastado en total
 }

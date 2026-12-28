@@ -28,6 +28,11 @@ const TRADUCCION: Record<string, string> = {
   'Card not found.': 'Esa tarjeta ya no existe.',
   'Not your task': 'Esa tarea no es tuya.',
   'Bank not found.': 'Ese banco ya no existe.',
+  'One or more users do not exist': 'Alguna de las personas elegidas ya no existe.',
+  'User not found.': 'Esa persona ya no existe.',
+  'Creator not found': 'Tu usuario ya no existe.',
+  'The budget associated with this task has no card': 'El presupuesto de esta tarea no tiene tarjeta.',
+  'email must be an email': 'Escribe un correo válido.',
 };
 
 let authToken: string | null = null;

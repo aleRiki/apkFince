@@ -68,24 +68,18 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     const [completionAmount, setCompletionAmount] = useState('');
 
     useEffect(() => {
-        if (visible && taskId) {
-            fetchTaskDetail();
-            setCompletionAmount('');
-        }
-    }, [visible, taskId]);
-
-    const fetchTaskDetail = async () => {
-        if (!taskId) return;
+        if (!visible || !taskId) return;
+        // Si se abre otra antes de que llegue la respuesta, la primera ya no vale: se pagaría la que no es.
+        let vigente = true;
+        setTask(null);
+        setCompletionAmount('');
         setLoading(true);
-        try {
-            const data = await api.get(`/api/v1/taskt/${taskId}`);
-            setTask(data);
-        } catch (error) {
-            Alert.alert('Error', mensajeDe(error, 'No se pudo cargar la tarea.'));
-        } finally {
-            setLoading(false);
-        }
-    };
+        api.get(`/api/v1/taskt/${taskId}`)
+            .then((data) => { if (vigente) setTask(data); })
+            .catch((error) => { if (vigente) alert(mensajeDe(error, 'No se pudo cargar la tarea.')); })
+            .finally(() => { if (vigente) setLoading(false); });
+        return () => { vigente = false; };
+    }, [visible, taskId]);
 
     const handleDelete = () => {
         if (!task || !taskId) return;
@@ -104,7 +98,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                             onDelete?.();
                             handleClose();
                         } catch (error) {
-                            Alert.alert('Error', mensajeDe(error, 'No se pudo eliminar la tarea'));
+                            alert(mensajeDe(error, 'No se pudo eliminar la tarea'));
                         } finally {
                             setDeleting(false);
                         }
@@ -118,7 +112,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
         if (!taskId) return;
         const amount = leerImporte(completionAmount);
         if (!amount) {
-            Alert.alert('Error', amount === 0 ? 'El importe debe ser mayor que cero.' : AVISO_IMPORTE);
+            alert(amount === 0 ? 'El importe debe ser mayor que cero.' : AVISO_IMPORTE);
             return;
         }
         await enviar(async () => {
@@ -237,7 +231,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     ) : null}
 
                     <View style={styles.buttonContainer}>
-                        {!task?.isCompleted && (
+                        {task && !task.isCompleted && (
                             <View style={styles.completeSection}>
                                 <Text style={styles.completeLabel}>¿Cuánto gastaste?</Text>
                                 <TextInput

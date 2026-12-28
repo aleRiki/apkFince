@@ -1,6 +1,8 @@
 import { FadeInView, ScaleInView } from '@/constants/animations';
 import { appTheme, formatCurrency } from '@/constants/appTheme';
-import { api } from '@/services/api';
+import { AvisoCarga } from '@/components/AvisoCarga';
+import { usadoDe } from '@/lib/presupuesto';
+import { api, mensajeDe } from '@/services/api';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -103,6 +105,7 @@ export default function AnalyticsScreen() {
   const [activeTab, setActiveTab] = useState<'month' | 'quarter' | 'year'>('month');
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [loading, setLoading] = useState(true);
+  const [avisoCarga, setAvisoCarga] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
   const {
@@ -204,11 +207,12 @@ export default function AnalyticsScreen() {
 
       // Fetch data from all endpoints in parallel
       const [transactionsData, budgetsData, goalsData] = await Promise.all([
-        api.get('/api/v1/transaction').catch(() => []),
-        api.get('/api/v1/presupuesto').catch(() => []),
-        api.get('/api/v1/metas').catch(() => []),
-        refetchExchange().catch(() => [])
+        api.get('/api/v1/transaction'),
+        api.get('/api/v1/presupuesto'),
+        api.get('/api/v1/metas'),
+        refetchExchange()
       ]);
+      setAvisoCarga(null);
 
 
       // Filter valid transactions and normalize data
@@ -232,12 +236,11 @@ export default function AnalyticsScreen() {
       // Store budgets and goals from API
       const normalizedBudgets = budgetsData.map((b: any) => {
         const amount = parseFloat(b.presupuesto || b.amount || 0);
-        const porcentaje = parseFloat(b.porcentajeCumplido || 0);
         return {
           ...b,
           amount: amount,
           presupuesto: amount,
-          spent: (porcentaje / 100) * amount, // Use backend percentage if available
+          spent: usadoDe(b),
           color: b.color || CATEGORY_COLORS[b.category] || '#94A3B8'
         };
       });
@@ -267,6 +270,7 @@ export default function AnalyticsScreen() {
       calculateBudgetSpending(validTransactions, normalizedBudgets);
 
     } catch (error) {
+      setAvisoCarga(mensajeDe(error, 'No se pudieron cargar los datos.'));
     } finally {
       setLoading(false);
     }
@@ -482,6 +486,8 @@ export default function AnalyticsScreen() {
         </View>
       ) : (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+          <AvisoCarga motivo={avisoCarga} onReintentar={fetchData} />
+
           {/* Period Summary */}
           <FadeInView delay={100}>
           <View style={styles.summaryCard}>

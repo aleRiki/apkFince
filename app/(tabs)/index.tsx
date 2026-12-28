@@ -6,7 +6,8 @@ import { mockBudgets } from '@/constants/mockData';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { useCards } from '@/hooks/useCards';
 import { useTasasCambio } from '@/hooks/useTasasCambio';
-import { api } from '@/services/api';
+import { api, mensajeDe } from '@/services/api';
+import { AvisoCarga } from '@/components/AvisoCarga';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -67,6 +68,7 @@ export default function HomeScreen() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(false);
+  const [avisoCarga, setAvisoCarga] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [weeklyChange, setWeeklyChange] = useState(0);
   const { cards, refetch: refetchCards } = useCards();
@@ -158,7 +160,9 @@ export default function HomeScreen() {
       });
       const weeklyTotal = weeklyTransactions.reduce((sum: number, tx: Transaction) => sum + tx.amount, 0);
       setWeeklyChange(weeklyTotal);
+      setAvisoCarga(null);
     } catch (error) {
+      setAvisoCarga(mensajeDe(error, 'No se pudieron cargar los datos.'));
     }
   }, []);
 
@@ -206,6 +210,8 @@ export default function HomeScreen() {
             <Feather name="refresh-cw" size={20} color={loading ? appTheme.colors.textSecondary : appTheme.colors.primary} />
           </TouchableOpacity>
         </FadeInView>
+
+        <AvisoCarga motivo={avisoCarga} onReintentar={handleRefresh} />
 
         <FadeInView delay={100}>
             <LinearGradient

@@ -3,6 +3,8 @@ import { api, mensajeDe } from '@/services/api';
 import { GoalCreateData } from '@/types/goal';
 import { useEnvio } from '@/hooks/useEnvio';
 import { AVISO_IMPORTE, leerImporte } from '@/lib/importe';
+import { AvisoCarga } from '@/components/AvisoCarga';
+import { usadoDe } from '@/lib/presupuesto';
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -28,6 +30,7 @@ interface Budget {
     description: string;
     presupuesto: number;
     porcentajeCumplido?: number;
+    usado?: string | number | null;
 }
 
 interface Card {
@@ -66,6 +69,7 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
     const [cards, setCards] = useState<Card[]>([]);
     const [accounts, setAccounts] = useState<Account[]>([]);
     const [users, setUsers] = useState<User[]>([]);
+    const [avisoCarga, setAvisoCarga] = useState<string | null>(null);
     const [loadingBudgets, setLoadingBudgets] = useState(false);
     const [loadingCards, setLoadingCards] = useState(false);
     const [loadingUsers, setLoadingUsers] = useState(false);
@@ -88,6 +92,7 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
             setSelectedCardId(null);
             setSelectedAccountId(null);
             setSelectedUserIds([]);
+            setAvisoCarga(null);
             fetchBudgets();
             fetchCards();
             fetchAccounts();
@@ -112,8 +117,8 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
         try {
             const data = await api.get('/api/v1/card');
             setCards(data);
-        } catch {
-            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
+        } catch (error) {
+            setAvisoCarga(mensajeDe(error, 'No se pudieron cargar los datos.'));
         } finally {
             setLoadingCards(false);
         }
@@ -123,8 +128,8 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
         try {
             const data = await api.get('/api/v1/accounts');
             setAccounts(data);
-        } catch {
-            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
+        } catch (error) {
+            setAvisoCarga(mensajeDe(error, 'No se pudieron cargar los datos.'));
         }
     };
 
@@ -133,8 +138,8 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
         try {
             const data = await api.get('/api/v1/users');
             setUsers(data);
-        } catch {
-            // Sin conexión la lista queda vacía; se vuelve a pedir al abrir.
+        } catch (error) {
+            setAvisoCarga(mensajeDe(error, 'No se pudieron cargar los datos.'));
         } finally {
             setLoadingUsers(false);
         }
@@ -205,6 +210,7 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
 
                     <ScrollView showsVerticalScrollIndicator={false}>
                         <View style={styles.form}>
+                            <AvisoCarga motivo={avisoCarga} />
                             <View style={styles.inputGroup}>
                                 <Text style={styles.label}>Nombre de la meta</Text>
                                 <TextInput
@@ -343,7 +349,7 @@ export default function GoalModal({ visible, onClose, onSubmit }: GoalModalProps
                                                                 </Text>
                                                                 <Text style={[styles.optionSubtext, selectedPresupuestoId === budget.id && styles.selectedOptionSubtext]}>
                                                                     {(() => {
-                                                                        const montoGastado = (budget.presupuesto * (budget.porcentajeCumplido || 0)) / 100;
+                                                                        const montoGastado = usadoDe(budget);
                                                                         return `Disponible: ${formatCurrency(Math.max(0, budget.presupuesto - montoGastado))} de ${formatCurrency(budget.presupuesto)}`;
                                                                     })()}
                                                                 </Text>

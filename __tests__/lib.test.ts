@@ -1,6 +1,6 @@
 import { problemaClave } from '@/lib/clave';
 import { leerImporte, numero } from '@/lib/importe';
-import { descuentoDeAvance } from '@/lib/presupuesto';
+import { descuentoHasta } from '@/lib/presupuesto';
 import { datosTarjeta, problemaTarjeta } from '@/lib/tarjeta';
 
 describe('leerImporte', () => {
@@ -14,20 +14,13 @@ describe('leerImporte', () => {
   test('escribe los importes con coma y dos decimales', () => expect(numero(1234.5)).toMatch(/^1\.?234,50$/));
 });
 
-describe('descuentoDeAvance', () => {
+describe('descuentoHasta', () => {
   const p = { presupuesto: 200, porcentajeCumplido: 25 };
-  test('solo cuenta lo que falta por gastar', () => expect(descuentoDeAvance(p, 50)).toBe(50));
-  test('bajar o repetir el progreso no descuenta', () => {
-    expect(descuentoDeAvance(p, 25)).toBe(0);
-    expect(descuentoDeAvance(p, 10)).toBe(0);
-  });
-  test('parte del dinero realmente usado, que llega como texto', () => {
-    expect(descuentoDeAvance({ ...p, usado: '80.50' }, 50)).toBe(19.5);
-    expect(descuentoDeAvance({ ...p, usado: '120.00' }, 50)).toBe(0);
-    // El mismo porcentaje no es un avance aunque lo usado no cuadre con él.
-    expect(descuentoDeAvance({ ...p, usado: '10.00' }, 25)).toBe(0);
-  });
-  test('redondea a céntimos', () => expect(descuentoDeAvance({ presupuesto: 199, porcentajeCumplido: 0 }, 33)).toBe(65.67));
+  test('solo cuenta lo que falta por gastar', () => expect(descuentoHasta(p, 100)).toBe(50));
+  test('repetir lo ya gastado no descuenta', () => expect(descuentoHasta(p, 50)).toBe(0));
+  test('parte del dinero realmente usado, que llega como texto', () => expect(descuentoHasta({ ...p, usado: '80.50' }, 100)).toBe(19.5));
+  test('por debajo de lo gastado es negativo: no se puede guardar', () => expect(descuentoHasta({ ...p, usado: '120.00' }, 100)).toBe(-20));
+  test('redondea a céntimos', () => expect(descuentoHasta({ presupuesto: 1, usado: '0.10' }, 0.3)).toBe(0.2));
 });
 
 describe('problemaClave', () => {

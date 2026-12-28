@@ -28,7 +28,7 @@ export default function RegisterScreen() {
     const { register } = useAuth();
 
     const handleRegister = () => {
-        if (!name || !email || !password || !confirmPassword) {
+        if (!name.trim() || !email.trim() || !password || !confirmPassword) {
             setError('Por favor completa todos los campos');
             return;
         }

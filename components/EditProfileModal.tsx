@@ -4,7 +4,6 @@ import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Modal,
     StyleSheet,
     Text,
@@ -21,7 +20,7 @@ interface EditProfileModalProps {
         email: string;
         role: string;
     };
-    onSave: (data: { name: string; email: string; role: string }) => Promise<boolean>;
+    onSave: (data: { name: string; email: string; role: string; passwordActual?: string }) => Promise<boolean>;
 }
 
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({
@@ -33,26 +32,34 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     const [name, setName] = useState(userData.name);
     const [email, setEmail] = useState(userData.email);
     const [role, setRole] = useState(userData.role);
+    const [clave, setClave] = useState('');
     const [loading, setLoading] = useState(false);
+    const cambiaCorreo = email.trim().toLowerCase() !== userData.email.toLowerCase();
 
     React.useEffect(() => {
         if (visible) {
             setName(userData.name);
             setEmail(userData.email);
             setRole(userData.role);
+            setClave('');
         }
     }, [visible, userData]);
 
     const handleSave = async () => {
         if (!name.trim() || !email.trim()) {
-            Alert.alert('Error', 'El nombre y el email son obligatorios');
+            alert('El nombre y el correo son obligatorios');
             return;
         }
 
         // Basic email validation
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
-            Alert.alert('Error', 'Por favor ingresa un email válido');
+        if (!emailRegex.test(email.trim())) {
+            alert('Escribe un correo válido');
+            return;
+        }
+
+        if (cambiaCorreo && !clave) {
+            alert('Escribe tu contraseña actual para cambiar el correo');
             return;
         }
 
@@ -62,14 +69,15 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 name: name.trim(),
                 email: email.trim(),
                 role: role.trim(),
+                ...(cambiaCorreo && { passwordActual: clave }),
             });
 
             if (success) {
-                Alert.alert('Éxito', 'Perfil actualizado correctamente');
+                alert('Perfil actualizado correctamente');
                 onClose();
             }
         } catch (error) {
-            Alert.alert('Error', mensajeDe(error, 'No se pudo actualizar el perfil'));
+            alert(mensajeDe(error, 'No se pudo actualizar el perfil'));
         } finally {
             setLoading(false);
         }
@@ -96,6 +104,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                             <Text style={styles.label}>Nombre</Text>
                             <TextInput
                                 style={styles.input}
+                                accessibilityLabel="Nombre"
                                 value={name}
                                 onChangeText={setName}
                                 placeholder="Ingresa tu nombre"
@@ -108,6 +117,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                             <Text style={styles.label}>Email</Text>
                             <TextInput
                                 style={styles.input}
+                                accessibilityLabel="Correo electrónico"
                                 value={email}
                                 onChangeText={setEmail}
                                 placeholder="Ingresa tu email"
@@ -117,6 +127,23 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                                 editable={!loading}
                             />
                         </View>
+
+                        {cambiaCorreo && (
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.label}>Contraseña actual</Text>
+                                <TextInput
+                                    style={styles.input}
+                                    accessibilityLabel="Contraseña actual"
+                                    value={clave}
+                                    onChangeText={setClave}
+                                    placeholder="Necesaria para cambiar el correo"
+                                    placeholderTextColor={appTheme.colors.textSecondary}
+                                    secureTextEntry
+                                    autoCapitalize="none"
+                                    editable={!loading}
+                                />
+                            </View>
+                        )}
 
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>Rol</Text>

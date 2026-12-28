@@ -68,6 +68,7 @@ export const useAccounts = () => {
       });
       
       setAccounts(transformedAccounts);
+      setError(null);
     } catch (err) {
       setError(mensajeDe(err, 'No se pudieron cargar los datos.'));
     } finally {

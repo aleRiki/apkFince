@@ -25,6 +25,7 @@ export const useCards = () => {
       
       const cardsList = Array.isArray(data) ? data : (data.cards || []);
       setCards(cardsList);
+      setError(null);
     } catch (err) {
       setError(mensajeDe(err, 'No se pudieron cargar los datos.'));
     } finally {
